@@ -113,6 +113,23 @@ func (a *App) Briefing(w io.Writer) {
 			Applied: fs.Applied, HumanReply: fs.HumanReply,
 			ATSReject: fs.ATSReject, Silent14d: fs.Silent14d,
 		}
+		if events, err := store.NewLog(a.Cfg.DataDir, "events.jsonl").ReadEvents(); err == nil {
+			cutoff := a.Now().AddDate(0, 0, -2)
+			for i := len(events) - 1; i >= 0 && len(in.Funnel.NewEvents) < 4; i-- {
+				e := events[i]
+				if e.At.Before(cutoff) {
+					break
+				}
+				switch e.Kind {
+				case "interview_invite", "offer", "ats_reject", "application_ack":
+					in.Funnel.NewEvents = append(in.Funnel.NewEvents, e)
+				}
+			}
+			if len(in.Funnel.NewEvents) > 0 {
+				syncedAt := in.Funnel.NewEvents[0].At
+				in.Funnel.SyncedAt = &syncedAt
+			}
+		}
 	}
 	brief.Daily(w, in)
 	a.journalSection("briefing", fmt.Sprintf("%d due · %d committed min", in.Snap.UsedMinutes+len(in.Snap.Slipped), in.Snap.UsedMinutes))
@@ -135,6 +152,9 @@ func (a *App) WhatNow(w io.Writer) {
 	}
 	q := snap.Queue[0]
 	remaining := a.Cfg.DailyMinutes - snap.UsedMinutes
+	if remaining < 0 {
+		remaining = 0
+	}
 	fmt.Fprintf(w, "next up: %s [%s/%s] · %dm (budget left today: %dm)\n",
 		q.Item.Title, q.Item.Domain, q.Item.Type, q.Item.EstMinutes, remaining)
 	if q.Item.Body != "" {

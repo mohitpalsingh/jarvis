@@ -41,7 +41,11 @@ func Daily(w io.Writer, in Input) {
 	if in.Streaks.Floor > 0 {
 		fmt.Fprintf(w, "floor %d🔥 · ", in.Streaks.Floor)
 	}
-	fmt.Fprintf(w, "%d/%d min committed\n\n", snap.UsedMinutes, snap.BudgetMinutes)
+	budget := snap.BudgetMinutes
+	if snap.UsedMinutes > budget {
+		budget = snap.UsedMinutes
+	}
+	fmt.Fprintf(w, "%d/%d min committed\n\n", snap.UsedMinutes, budget)
 
 	tier1, tier2, tier3 := false, false, false
 	for _, s := range snap.SLAs {

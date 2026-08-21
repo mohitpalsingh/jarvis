@@ -61,7 +61,7 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 	case hasPrefix(lower, "note", "capture", "remember that") && !hasPrefix(lower, "notebook"):
 		text := stripFirst(line)
 		if hasPrefix(lower, "remember that") {
-			text = strings.TrimSpace(strings.TrimPrefix(lower, "remember that"))
+			text = stripCaseInsensitivePrefix(line, "remember that")
 		}
 		if err := a.Note(text, w); err != nil {
 			fmt.Fprintf(w, "note: %v\n", err)
@@ -116,6 +116,13 @@ func (r *Router) NotFoundHelp(input string, w io.Writer) {
 		return
 	}
 	fmt.Fprintf(w, "not sure what you mean by %q — try 'help', or 'remember %s'\n", input, input)
+}
+
+func stripCaseInsensitivePrefix(line, prefix string) string {
+	if len(line) >= len(prefix) && strings.EqualFold(line[:len(prefix)], prefix) {
+		return strings.TrimSpace(line[len(prefix):])
+	}
+	return strings.TrimSpace(line)
 }
 
 func matches(lower string, options ...string) bool {

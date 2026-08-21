@@ -143,7 +143,11 @@ func (s *Server) callTool(params json.RawMessage) (any, error) {
 		topic, _ := args["topic"].(string)
 		err = s.App.Remember(topic, &sb)
 	case "jarvis_inbox_promote":
-		line, _ := args["line"].(float64)
+		lineVal, ok := args["line"]
+		if !ok {
+			return nil, fmt.Errorf("jarvis_inbox_promote requires 'line' argument")
+		}
+		line, _ := lineVal.(float64)
 		domain, _ := args["domain"].(string)
 		err = s.App.Promote(fmt.Sprintf("%d %s", int(line), domain), &sb)
 	case "jarvis_pipeline":
@@ -181,6 +185,8 @@ func assembleSpec(args map[string]any) string {
 	}
 	if v, ok := args["est_minutes"]; ok {
 		spec += fmt.Sprintf("%vm ", v)
+	} else if v, ok := args["minutes"]; ok {
+		spec += fmt.Sprintf("%vm ", v)
 	}
 	if v, ok := args["title"]; ok {
 		spec += "\"" + fmt.Sprint(v) + "\" "
@@ -211,7 +217,7 @@ func (s *Server) tools() []toolDef {
 		"title":   map[string]any{"type": "string", "description": "short title"},
 		"due":     map[string]any{"type": "string", "description": "for sla: today|tomorrow|mon..sun"},
 		"by":      map[string]any{"type": "string", "description": "for milestone: e.g. oct31"},
-		"minutes": numProp("estimated minutes"),
+		"minutes": numProp("estimated minutes (also accepts est_minutes)"),
 	}
 	return []toolDef{
 		{Name: "jarvis_briefing", Description: "Mohit's full daily briefing: due actions, review queue, pipeline, streaks, milestones", InputSchema: strSchema(nil, nil)},

@@ -59,7 +59,10 @@ func (b *Brain) Capture(text string, at time.Time) error {
 	}
 	defer f.Close()
 	clean := tagRe.ReplaceAllString(text, "")
-	clean = strings.TrimSpace(clean)
+	clean = strings.Join(strings.Fields(clean), " ")
+	if clean == "" && tagStr.Len() > 0 {
+		clean = "(tagged)"
+	}
 	_, err = fmt.Fprintf(f, "- %s %s ·%s\n", at.Format("2006-01-02 15:04"), clean, tagStr.String())
 	return err
 }
@@ -103,7 +106,8 @@ func (b *Brain) PromoteInbox(lineNo int, domain string) (*engine.Item, error) {
 		return nil, fmt.Errorf("no inbox entry on line %d", lineNo)
 	}
 	now := time.Now()
-	item := b.sched.NewItem(engine.TypeRecall, domain, truncateText(target.Text, 80), target.Text, 10, now)
+	cleanText := stripCaptureDecorations(target.Text)
+	item := b.sched.NewItem(engine.TypeRecall, domain, truncateText(cleanText, 80), cleanText, 10, now)
 	item.Tags = append(item.Tags, target.Tags...)
 	if err := b.store.Save(item); err != nil {
 		return nil, err
@@ -112,6 +116,20 @@ func (b *Brain) PromoteInbox(lineNo int, domain string) (*engine.Item, error) {
 		return nil, err
 	}
 	return item, nil
+}
+
+var captureStampRe = regexp.MustCompile(`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}\s*`)
+
+func stripCaptureDecorations(text string) string {
+	text = strings.TrimPrefix(text, "- ")
+	text = captureStampRe.ReplaceAllString(text, "")
+	if i := strings.LastIndex(text, " ·"); i > 0 {
+		tail := text[i:]
+		if tagRe.MatchString(tail) || tail == " ·" {
+			text = text[:i]
+		}
+	}
+	return strings.TrimSpace(text)
 }
 
 func (b *Brain) removeInboxLine(lineNo int) error {
@@ -153,24 +171,26 @@ func (b *Brain) AppendJournal(day time.Time, section string, content string) err
 		return err
 	}
 	path := filepath.Join(dir, day.Format("2006-01-02")+".md")
-	header := fmt.Sprintf("# Journal %s\n\n", day.Format("Mon Jan 2"))
 	raw, err := os.ReadFile(path)
-	exists := err == nil
-	if !exists && !os.IsNotExist(err) {
+	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	var full string
-	if exists {
-		full = string(raw)
-	} else {
-		full = header
+	var out string
+	if len(raw) == 0 {
+		out = fmt.Sprintf("# Journal %s\n", day.Format("Mon Jan 2"))
 	}
-	if !strings.Contains(full, "## "+section+"\n") {
-		full += "\n## " + section + "\n\n" + content + "\n"
+	if !strings.Contains(string(raw), "## "+section+"\n") {
+		out += fmt.Sprintf("\n## %s\n\n%s\n", section, content)
 	} else {
-		full += content + "\n"
+		out += content + "\n"
 	}
-	return os.WriteFile(path, []byte(full), 0o644)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	_, err = f.WriteString(out)
+	return err
 }
 
 func (b *Brain) Search(query string, limit int) ([]Hit, error) {
@@ -297,10 +317,20 @@ func (b *Brain) loadCorpus() []corpusDoc {
 		return nil
 	}
 	var valid []corpusDoc
+	staleCount := 0
 	for _, d := range docs {
-		if fi, err := os.Stat(d.Path); err == nil && fi.ModTime().UnixMilli() == d.MtimeMs {
-			valid = append(valid, d)
+		fi, err := os.Stat(d.Path)
+		if err != nil {
+			continue
 		}
+		if fi.ModTime().UnixMilli() >= d.MtimeMs {
+			valid = append(valid, d)
+		} else {
+			staleCount++
+		}
+	}
+	if staleCount > 0 {
+		fmt.Fprintf(os.Stderr, "jarvis: %d corpus files changed since last index — run 'index' to refresh\n", staleCount)
 	}
 	return valid
 }
@@ -366,19 +396,22 @@ func tokenize(q string) []string {
 }
 
 func snippetAround(content, tok string) string {
-	idx := strings.Index(content, tok)
+	runes := []rune(content)
+	lower := strings.ToLower(string(runes))
+	idx := strings.Index(lower, strings.ToLower(tok))
 	if idx < 0 {
 		return ""
 	}
-	start := idx - 30
+	runeIdx := len([]rune(lower[:idx]))
+	start := runeIdx - 30
 	if start < 0 {
 		start = 0
 	}
-	end := idx + len(tok) + 40
-	if end > len(content) {
-		end = len(content)
+	end := runeIdx + len([]rune(tok)) + 40
+	if end > len(runes) {
+		end = len(runes)
 	}
-	return strings.TrimSpace(strings.ReplaceAll(content[start:end], "\n", " "))
+	return strings.TrimSpace(strings.ReplaceAll(string(runes[start:end]), "\n", " "))
 }
 
 func firstHeading(raw []byte) string {

@@ -55,13 +55,14 @@ func (s *Store) loadAll() error {
 			return err
 		}
 		for _, f := range files {
-			if f.IsDir() || !strings.HasSuffix(f.Name(), ".md") {
+			if f.IsDir() || !strings.HasSuffix(f.Name(), ".md") || strings.HasSuffix(f.Name(), ".tmp.md") {
 				continue
 			}
 			path := filepath.Join(domainDir, f.Name())
 			item, err := LoadItem(path)
 			if err != nil {
-				return fmt.Errorf("%s: %w", path, err)
+				fmt.Fprintf(os.Stderr, "jarvis: skipping unreadable item %s (%v)\n", path, err)
+				continue
 			}
 			s.items[item.ID] = item
 			s.files[item.ID] = path
@@ -108,10 +109,19 @@ func itemToDoc(i *engine.Item) itemDoc {
 		Stability: i.Stability, Difficulty: i.Difficulty, Due: due,
 		ScheduledDays: i.ScheduledDays, ElapsedDays: i.ElapsedDays,
 		Reps: i.Reps, Lapses: i.Lapses, State: i.State, LastReview: i.LastReview,
-		SLADue: i.SLADue, EscalatedAt: i.EscalatedAt,
+		SLADue: i.SLADue,
 		PeriodDays: i.PeriodDays, Streak: i.Streak, LastDone: i.LastDone,
 		TargetDate: i.TargetDate, CompletedAt: i.CompletedAt,
 	}
+}
+
+func normalizeLocal(t time.Time) time.Time {
+	if t.IsZero() {
+		return t
+	}
+	local := t.In(time.Local)
+	y, m, d := local.Date()
+	return time.Date(y, m, d, t.Hour(), t.Minute(), t.Second(), 0, time.Local)
 }
 
 func docToItem(d itemDoc) (*engine.Item, error) {
@@ -121,18 +131,42 @@ func docToItem(d itemDoc) (*engine.Item, error) {
 	}
 	i := &engine.Item{
 		ID: d.ID, Type: t, Domain: d.Domain, Title: d.Title,
-		Tags: d.Tags, EstMinutes: d.EstMinutes, CreatedAt: d.CreatedAt,
+		Tags: d.Tags, EstMinutes: d.EstMinutes, CreatedAt: normalizeLocal(d.CreatedAt),
 		Stability: d.Stability, Difficulty: d.Difficulty,
 		ScheduledDays: d.ScheduledDays, ElapsedDays: d.ElapsedDays,
-		Reps: d.Reps, Lapses: d.Lapses, State: d.State, LastReview: d.LastReview,
-		SLADue: d.SLADue, EscalatedAt: d.EscalatedAt,
-		PeriodDays: d.PeriodDays, Streak: d.Streak, LastDone: d.LastDone,
-		TargetDate: d.TargetDate, CompletedAt: d.CompletedAt,
+		Reps: d.Reps, Lapses: d.Lapses, State: d.State,
+		SLADue:      normalizePtr(d.SLADue),
+		LastReview:  normalizePtr(d.LastReview),
+		LastDone:    normalizePtr(d.LastDone),
+		TargetDate:  normalizePtr(d.TargetDate),
+		CompletedAt: normalizePtr(d.CompletedAt),
 	}
 	if d.Due != nil {
-		i.Due = *d.Due
+		norm := normalizeLocal(*d.Due)
+		if isDateOnly(*d.Due) {
+			i.Due = norm
+		} else {
+			i.Due = *d.Due
+		}
+	} else {
+		i.Due = time.Time{}
 	}
 	return i, nil
+}
+
+func isDateOnly(t time.Time) bool {
+	return t.Location() == time.UTC && t.Hour() == 0 && t.Minute() == 0 && t.Second() == 0
+}
+
+func normalizePtr(t *time.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+	if isDateOnly(*t) {
+		n := normalizeLocal(*t)
+		return &n
+	}
+	return t
 }
 
 func LoadItem(path string) (*engine.Item, error) {

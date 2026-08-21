@@ -36,9 +36,9 @@ var rejectPhrases = []string{
 }
 
 var interviewPhrases = []string{
-	"interview", "screening call", "schedule a call", "schedule time",
-	"next steps", "hiring manager", "would love to chat", "availability for a call",
-	"recruiter", "shortlisted",
+	"interview", "screening call", "schedule a call", "scheduling a call", "schedule time",
+	"hiring manager", "would love to chat", "would like to chat", "availability for a call",
+	"shortlisted", "would like to schedule", "can we set up",
 }
 
 var offerPhrases = []string{"offer", "compensation package", "congratulations on your offer"}
@@ -59,6 +59,12 @@ func Classify(msg EmailMessage) Classification {
 			return c
 		}
 	}
+	for _, p := range ackPhrases {
+		if strings.Contains(lower, p) {
+			c.Kind = "application_ack"
+			return c
+		}
+	}
 	for _, p := range offerPhrases {
 		if strings.Contains(lower, p) {
 			c.Kind = "offer"
@@ -69,12 +75,6 @@ func Classify(msg EmailMessage) Classification {
 		if strings.Contains(lower, p) {
 			c.Kind = "interview_invite"
 			c.RoleHint = msg.Subject
-			return c
-		}
-	}
-	for _, p := range ackPhrases {
-		if strings.Contains(lower, p) {
-			c.Kind = "application_ack"
 			return c
 		}
 	}

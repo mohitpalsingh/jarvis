@@ -16,7 +16,7 @@ var domainNames = map[string]bool{
 }
 
 func (a *App) Add(spec string, w io.Writer) error {
-	fields := strings.Fields(spec)
+	fields, quoted := tokenizeRespectingQuotes(spec)
 	if len(fields) == 0 {
 		return fmt.Errorf("usage: add <type> [domain] [est 25m] [due today|tomorrow|mon|by oct31] \"title\"")
 	}
@@ -29,26 +29,40 @@ func (a *App) Add(spec string, w io.Writer) error {
 	domain := a.guessDomain(rest)
 	est := 15
 	titleWords := []string{}
+	titleQuoted := []string{}
 	dueDate := time.Time{}
 
 	for i := 0; i < len(rest); i++ {
 		f := rest[i]
+		if quoted[i] {
+			titleQuoted = append(titleQuoted, f)
+			continue
+		}
 		lower := strings.ToLower(f)
 		switch {
 		case strings.HasSuffix(lower, "m") && len(lower) > 1 && isNum(lower[:len(lower)-1]):
 			fmt.Sscanf(lower, "%d", &est)
-		case lower == "due" || lower == "by" || lower == "on":
-			if i+1 < len(rest) {
-				dueDate = a.parseDue(rest[i+1])
-				i++
+		case (lower == "due" || lower == "by" || lower == "on"):
+			if i+1 >= len(rest) {
+				return fmt.Errorf("%q needs a date after it", lower)
 			}
+			parsed, ok := parseDueWord(rest[i+1], a.Now())
+			if !ok {
+				return fmt.Errorf("could not parse date %q", rest[i+1])
+			}
+			dueDate = parsed
+			i++
 		case domainNames[lower]:
 			domain = lower
 		default:
 			titleWords = append(titleWords, f)
 		}
 	}
-	title := strings.Trim(strings.Join(titleWords, " "), "\"'")
+	title := strings.Join(titleQuoted, " ")
+	if title == "" {
+		title = strings.Join(titleWords, " ")
+	}
+	title = strings.Trim(title, "\"'")
 	if title == "" {
 		return fmt.Errorf("no title given")
 	}
@@ -84,6 +98,39 @@ func (a *App) Add(spec string, w io.Writer) error {
 	a.journalSection("log", fmt.Sprintf("added: %s (%s/%s)", title, typ, domain))
 	return nil
 }
+
+func tokenizeRespectingQuotes(spec string) ([]string, map[int]bool) {
+	var fields []string
+	quotedFlags := map[int]bool{}
+	var cur strings.Builder
+	inQuote := false
+	startIdx := 0
+	hasContent := false
+	flush := func() {
+		if cur.Len() > 0 {
+			fields = append(fields, strings.Trim(cur.String(), "\"'"))
+			quotedFlags[len(fields)-1] = inQuote && hasQuote(cur.String())
+		}
+		cur.Reset()
+	}
+	_ = startIdx
+	_ = hasContent
+	for _, r := range spec {
+		switch {
+		case r == '"':
+			inQuote = !inQuote
+			cur.WriteRune(r)
+		case r == ' ' && !inQuote:
+			flush()
+		default:
+			cur.WriteRune(r)
+		}
+	}
+	flush()
+	return fields, quotedFlags
+}
+
+func hasQuote(s string) bool { return strings.ContainsAny(s, "\"'") }
 
 func whenSuffix(typ engine.ItemType, when string) string {
 	switch typ {
@@ -137,48 +184,53 @@ func periodFor(title string) int {
 	}
 }
 
-func (a *App) parseDue(word string) time.Time {
-	now := a.Now()
+func (a *App) parseDueUnused() {}
+
+var monthPrefixes = []struct {
+	prefix string
+	month  time.Month
+}{
+	{"january", time.January}, {"jan", time.January},
+	{"february", time.February}, {"feb", time.February},
+	{"march", time.March}, {"mar", time.March},
+	{"april", time.April}, {"apr", time.April},
+	{"may", time.May},
+	{"june", time.June}, {"jun", time.June},
+	{"july", time.July}, {"jul", time.July},
+	{"august", time.August}, {"aug", time.August},
+	{"september", time.September}, {"sept", time.September}, {"sep", time.September},
+	{"october", time.October}, {"oct", time.October},
+	{"november", time.November}, {"nov", time.November},
+	{"december", time.December}, {"dec", time.December},
+}
+
+func parseDueWord(word string, now time.Time) (time.Time, bool) {
 	lower := strings.ToLower(strings.Trim(word, "\"',"))
 	switch lower {
 	case "today", "tonight":
-		return endOfDay(now)
+		return endOfDay(now), true
 	case "tomorrow":
 		tm := now.AddDate(0, 0, 1)
-		return time.Date(tm.Year(), tm.Month(), tm.Day(), 12, 0, 0, 0, now.Location())
-	case "monday", "tue", "tuesday", "wed", "wednesday", "thu", "thursday", "fri", "friday", "sat", "saturday", "sun", "sunday":
+		return time.Date(tm.Year(), tm.Month(), tm.Day(), 12, 0, 0, 0, now.Location()), true
+	case "monday", "mon", "tuesday", "tue", "wednesday", "wed", "thursday", "thu",
+		"friday", "fri", "saturday", "sat", "sunday", "sun":
 		target := nextWeekday(now, lower[:3])
-		return time.Date(target.Year(), target.Month(), target.Day(), 18, 0, 0, 0, now.Location())
+		return time.Date(target.Year(), target.Month(), target.Day(), 18, 0, 0, 0, now.Location()), true
 	}
-	for _, layout := range []string{"jan2", "oct31"} {
-		_ = layout
-	}
-	if t, ok := parseMonthDay(lower, now); ok {
-		return t
-	}
-	return endOfDay(now)
-}
-
-func parseMonthDay(s string, now time.Time) (time.Time, bool) {
-	months := map[string]time.Month{
-		"jan": time.January, "feb": time.February, "mar": time.March, "apr": time.April,
-		"may": time.May, "jun": time.June, "jul": time.July, "aug": time.August,
-		"sep": time.September, "sept": time.September, "oct": time.October, "nov": time.November, "dec": time.December,
-	}
-	if len(s) < 5 {
-		return time.Time{}, false
-	}
-	for pref, m := range months {
-		if !strings.HasPrefix(s, pref) {
+	for _, mp := range monthPrefixes {
+		if !strings.HasPrefix(lower, mp.prefix) || len(lower) == len(mp.prefix) {
 			continue
 		}
-		dayStr := s[len(pref):]
+		dayStr := lower[len(mp.prefix):]
+		if len(dayStr) > 2 {
+			continue
+		}
 		day, err := strconv.Atoi(dayStr)
 		if err != nil || day < 1 || day > 31 {
-			return time.Time{}, false
+			continue
 		}
 		year := now.Year()
-		candidate := time.Date(year, m, day, 23, 59, 0, 0, now.Location())
+		candidate := time.Date(year, mp.month, day, 23, 59, 0, 0, now.Location())
 		if candidate.Before(now) {
 			candidate = candidate.AddDate(1, 0, 0)
 		}
@@ -201,12 +253,31 @@ func endOfDay(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 23, 59, 0, 0, t.Location())
 }
 
+func (a *App) resolveItem(idOrTitle string) *engine.Item {
+	q := strings.ToLower(strings.TrimSpace(idOrTitle))
+	if q == "" {
+		return nil
+	}
+	if item, ok := a.Store.Get(q); ok {
+		return item
+	}
+	for _, i := range a.Store.All() {
+		if strings.HasPrefix(i.ID, q) {
+			return i
+		}
+	}
+	matches := a.Store.FindByTitle(idOrTitle)
+	if len(matches) > 0 {
+		return matches[0]
+	}
+	return nil
+}
+
 func (a *App) Done(query string, w io.Writer) error {
-	matches := a.Store.FindByTitle(query)
-	if len(matches) == 0 {
+	item := a.resolveItem(query)
+	if item == nil {
 		return fmt.Errorf("nothing matches %q", query)
 	}
-	item := matches[0]
 	now := a.Now()
 	if item.IsSRS() {
 		fmt.Fprintf(w, "%s is a spaced item — grade it instead:\n  'grade %s good' | hard | fail\n", item.Title, item.ID[:6])
@@ -231,17 +302,7 @@ func (a *App) Done(query string, w io.Writer) error {
 }
 
 func (a *App) Grade(idOrTitle string, gradeWord string, w io.Writer) error {
-	matches := a.Store.FindByTitle(idOrTitle)
-	var item *engine.Item
-	for _, m := range matches {
-		if strings.HasPrefix(m.ID, strings.ToLower(strings.TrimSpace(idOrTitle))) && len(idOrTitle) <= 8 {
-			item = m
-			break
-		}
-	}
-	if item == nil && len(matches) > 0 {
-		item = matches[0]
-	}
+	item := a.resolveItem(idOrTitle)
 	if item == nil {
 		return fmt.Errorf("nothing matches %q", idOrTitle)
 	}
@@ -280,10 +341,11 @@ func (a *App) applyGrade(item *engine.Item, g engine.Grade, w io.Writer) error {
 }
 
 func truncateTitle(s string) string {
-	if len(s) > 44 {
-		return s[:41] + "..."
+	r := []rune(s)
+	if len(r) <= 44 {
+		return s
 	}
-	return s
+	return string(r[:41]) + "..."
 }
 
 func parseGrade(word string) (engine.Grade, error) {

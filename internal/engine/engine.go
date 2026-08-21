@@ -63,8 +63,7 @@ type Item struct {
 	State         int8       `yaml:"fsrs_state,omitempty"`
 	LastReview    *time.Time `yaml:"last_review,omitempty"`
 
-	SLADue      *time.Time `yaml:"sla_due,omitempty"`
-	EscalatedAt *time.Time `yaml:"escalated_at,omitempty"`
+	SLADue     *time.Time `yaml:"sla_due,omitempty"`
 
 	PeriodDays int        `yaml:"period_days,omitempty"`
 	Streak     int        `yaml:"streak,omitempty"`
@@ -140,7 +139,7 @@ func (i *Item) FromCard(c fsrs.Card) {
 }
 
 func NewID() string {
-	b := make([]byte, 4)
+	b := make([]byte, 8)
 	if _, err := rand.Read(b); err != nil {
 		panic(err)
 	}
@@ -245,8 +244,11 @@ func (s *Scheduler) Complete(item *Item, now time.Time) error {
 			return fmt.Errorf("cadence item %s has no period", item.ID)
 		}
 		if item.LastDone != nil {
-			gap := int(now.Sub(*item.LastDone).Hours() / 24)
-			if gap > item.PeriodDays+1 {
+			if sameDay(*item.LastDone, now) {
+				return nil
+			}
+			gap := calendarDaysBetween(*item.LastDone, now)
+			if gap > item.PeriodDays+cadenceGraceDays {
 				item.Streak = 1
 			} else {
 				item.Streak++
@@ -406,16 +408,18 @@ func (s *Scheduler) BuildSnapshot(items []*Item, now time.Time, budgetMinutes in
 			st := CadenceStatus{Item: it}
 			if it.LastDone == nil {
 				st.DueToday = true
-				st.DaysLate = int(now.Sub(it.CreatedAt).Hours() / 24)
+				st.DaysLate = calendarDaysBetween(it.CreatedAt, now)
 			} else {
 				next := it.LastDone.Add(time.Duration(it.PeriodDays) * 24 * time.Hour)
-				if !now.Before(next) {
+				if !now.Before(next) && !sameDay(next, now) {
 					st.DueToday = true
-					st.DaysLate = int(now.Sub(next).Hours() / 24)
+					st.DaysLate = calendarDaysBetween(next, now)
+				} else if sameDay(next, now) {
+					st.DueToday = true
 				}
-				if st.DaysLate > 1 {
-					st.Broken = true
-				}
+			}
+			if st.DaysLate > cadenceGraceDays {
+				st.Broken = true
 			}
 			snap.Cadences = append(snap.Cadences, st)
 		case TypeMilestone:
@@ -431,6 +435,16 @@ func (s *Scheduler) BuildSnapshot(items []*Item, now time.Time, budgetMinutes in
 		return snap.Milestones[a].Item.DueAt().Before(snap.Milestones[b].Item.DueAt())
 	})
 	return snap
+}
+
+const cadenceGraceDays = 1
+
+func calendarDaysBetween(from, to time.Time) int {
+	fy, fm, fd := from.Date()
+	ty, tm, td := to.Date()
+	f := time.Date(fy, fm, fd, 0, 0, 0, 0, from.Location())
+	t := time.Date(ty, tm, td, 0, 0, 0, 0, to.Location())
+	return int(t.Sub(f).Hours() / 24)
 }
 
 func sameDay(a, b time.Time) bool {

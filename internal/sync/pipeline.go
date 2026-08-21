@@ -84,7 +84,8 @@ func (p *Pipeline) Save(apps []Application) error {
 		if a.LastSignal != nil {
 			last = a.LastSignal.Format("2006-01-02")
 		}
-		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s |\n", a.Company, a.Role, a.Status, applied, last)
+		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s |\n",
+			escapeCell(a.Company), escapeCell(a.Role), escapeCell(a.Status), applied, last)
 	}
 	if err := os.MkdirAll(dirOfPath(p.path), 0o755); err != nil {
 		return err
@@ -195,6 +196,10 @@ func rank(status string) int {
 		return 5
 	}
 	return 0
+}
+
+func escapeCell(s string) string {
+	return strings.ReplaceAll(s, "|", "/")
 }
 
 func splitRow(line string) []string {
