@@ -50,7 +50,7 @@ func Load() (*Config, error) {
 	}
 
 	cfg := &Config{
-		DataDir:          firstNonEmpty(values["JARVIS_DATA_DIR"], "data"),
+		DataDir:          resolveDataDir(values),
 		DailyMinutes:     intValue(values["JARVIS_DAILY_MINUTES"], 90),
 		Retention: map[string]float64{
 			"math":     floatValue(values["JARVIS_RETENTION_MATH"], 0.90),
@@ -84,6 +84,25 @@ func (c *Config) HasGmail() bool      { return c.GmailUser != "" && c.GmailAppPa
 func (c *Config) HasGitHub() bool     { return c.GitHubToken != "" }
 func (c *Config) HasCodeforces() bool { return c.CFHandle != "" }
 func (c *Config) HasAI() bool         { return c.AIBaseURL != "" }
+
+// resolveDataDir: $JARVIS_DATA_DIR (env or .env) wins. Otherwise ./data when
+// running from a directory that looks like the repo or already has data/.
+// Fallback: ~/.jarvis — stable no matter where jarvis is invoked from.
+func resolveDataDir(values map[string]string) string {
+	if v := values["JARVIS_DATA_DIR"]; v != "" {
+		return v
+	}
+	if _, err := os.Stat("go.mod"); err == nil {
+		return "./data"
+	}
+	if _, err := os.Stat("data"); err == nil {
+		return "./data"
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		return filepath.Join(home, ".jarvis")
+	}
+	return "data"
+}
 
 func loadFirstEnvFile() map[string]string {
 	paths := []string{}

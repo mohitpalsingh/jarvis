@@ -1,0 +1,195 @@
+package app
+
+import (
+	"fmt"
+	"io"
+	"strings"
+	"time"
+
+	"jarvis/internal/brain"
+	"jarvis/internal/brief"
+	"jarvis/internal/config"
+	"jarvis/internal/engine"
+	"jarvis/internal/store"
+	"jarvis/internal/sync"
+)
+
+type App struct {
+	Cfg      *config.Config
+	Sched    *engine.Scheduler
+	Store    *store.Store
+	Brain    *brain.Brain
+	Pipeline *sync.Pipeline
+	Mail     sync.MailClient
+	Now      func() time.Time
+}
+
+func New(cfg *config.Config) (*App, error) {
+	sched := engine.NewScheduler(cfg.Retention)
+	st, err := store.Open(cfg.DataDir, sched)
+	if err != nil {
+		return nil, fmt.Errorf("open store: %w", err)
+	}
+	a := &App{
+		Cfg:      cfg,
+		Sched:    sched,
+		Store:    st,
+		Brain:    brain.New(cfg.DataDir, st, sched),
+		Pipeline: sync.NewPipeline(cfg.DataDir),
+		Now:      time.Now,
+	}
+	if cfg.HasGmail() {
+		a.Mail = &sync.GmailClient{Host: cfg.GmailHost, User: cfg.GmailUser, Password: cfg.GmailAppPassword}
+	}
+	return a, nil
+}
+
+func (a *App) greeting() string {
+	h := a.Now().Hour()
+	switch {
+	case h < 12:
+		return "☀ Good morning"
+	case h < 17:
+		return "◐ Good afternoon"
+	default:
+		return "☾ Good evening"
+	}
+}
+
+func (a *App) streaks() brief.Streaks {
+	s := brief.Streaks{ReferralGoal: 5}
+	log := store.NewLog(a.Cfg.DataDir, "review-log.jsonl")
+	entries, err := log.ReadReviews()
+	if err == nil {
+		days := map[string]bool{}
+		for _, e := range entries {
+			days[e.At.Format("2006-01-02")] = true
+		}
+		streak := 0
+		day := a.Now()
+		if !days[day.Format("2006-01-02")] {
+			day = day.AddDate(0, 0, -1)
+		}
+		for days[day.Format("2006-01-02")] {
+			streak++
+			day = day.AddDate(0, 0, -1)
+		}
+		s.ReviewDays = streak
+	}
+	for _, c := range a.Store.All() {
+		if c.Type == engine.TypeCadence && hasTag(c, "referral") {
+			s.Referrals = c.Streak
+		}
+		if c.Type == engine.TypeCadence && hasTag(c, "floor") {
+			s.Floor = c.Streak
+		}
+	}
+	return s
+}
+
+func hasTag(i *engine.Item, tag string) bool {
+	for _, t := range i.Tags {
+		if strings.EqualFold(t, tag) {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *App) snapshot() *engine.Snapshot {
+	return a.Sched.BuildSnapshot(a.Store.All(), a.Now(), a.Cfg.DailyMinutes)
+}
+
+func (a *App) Briefing(w io.Writer) {
+	in := brief.Input{
+		Snap:     a.snapshot(),
+		Now:      a.Now(),
+		Greeting: a.greeting(),
+		Streaks:  a.streaks(),
+	}
+	if apps, err := a.Pipeline.Load(); err == nil && len(apps) > 0 {
+		fs := a.Pipeline.Funnel(a.Now())
+		in.Funnel = &brief.FunnelStats{
+			Applied: fs.Applied, HumanReply: fs.HumanReply,
+			ATSReject: fs.ATSReject, Silent14d: fs.Silent14d,
+		}
+	}
+	brief.Daily(w, in)
+	a.journalSection("briefing", fmt.Sprintf("%d due · %d committed min", in.Snap.UsedMinutes+len(in.Snap.Slipped), in.Snap.UsedMinutes))
+}
+
+func (a *App) journalSection(section, content string) {
+	a.Brain.AppendJournal(a.Now(), section, content)
+}
+
+func (a *App) WhatNow(w io.Writer) {
+	snap := a.snapshot()
+	if len(snap.SLAs) > 0 && snap.SLAs[0].Tier() >= 2 {
+		s := snap.SLAs[0]
+		fmt.Fprintf(w, "handle this first: %s (overdue %.0fh)\n", s.Item.Title, s.HoursOverdue)
+		return
+	}
+	if len(snap.Queue) == 0 {
+		fmt.Fprintln(w, "nothing due — good time for a capture ('note ...') or pulling a future item forward")
+		return
+	}
+	q := snap.Queue[0]
+	remaining := a.Cfg.DailyMinutes - snap.UsedMinutes
+	fmt.Fprintf(w, "next up: %s [%s/%s] · %dm (budget left today: %dm)\n",
+		q.Item.Title, q.Item.Domain, q.Item.Type, q.Item.EstMinutes, remaining)
+	if q.Item.Body != "" {
+		fmt.Fprintf(w, "\n%s\n", q.Item.Body)
+	}
+	fmt.Fprintf(w, "\nwhen finished: 'review' to grade, or 'done %s'\n", firstWords(q.Item.Title, 4))
+}
+
+func firstWords(s string, n int) string {
+	words := strings.Fields(s)
+	if len(words) <= n {
+		return s
+	}
+	return strings.Join(words[:n], " ")
+}
+
+func (a *App) Week(w io.Writer) {
+	log := store.NewLog(a.Cfg.DataDir, "review-log.jsonl")
+	reviews, err := log.ReadReviews()
+	if err != nil {
+		fmt.Fprintln(w, "no review history yet")
+		return
+	}
+	brief.Weekly(w, reviews, a.Now(), a.snapshot())
+}
+
+func (a *App) Stats(w io.Writer) {
+	items := a.Store.All()
+	byDomain := map[string]int{}
+	byType := map[engine.ItemType]int{}
+	var rSum float64
+	var rCount int
+	for _, i := range items {
+		byDomain[i.Domain]++
+		byType[i.Type]++
+		if r, ok := a.Sched.Retrievability(i, a.Now()); ok {
+			rSum += r
+			rCount++
+		}
+	}
+	fmt.Fprintf(w, "items: %d total", len(items))
+	for _, t := range engine.AllTypes {
+		if byType[t] > 0 {
+			fmt.Fprintf(w, " · %s %d", t, byType[t])
+		}
+	}
+	fmt.Fprintln(w)
+	var domains []string
+	for d := range byDomain {
+		domains = append(domains, d)
+	}
+	for _, d := range domains {
+		fmt.Fprintf(w, "  %-10s %d\n", d, byDomain[d])
+	}
+	if rCount > 0 {
+		fmt.Fprintf(w, "avg retrievability: %.0f%% across %d tracked items\n", rSum/float64(rCount)*100, rCount)
+	}
+}

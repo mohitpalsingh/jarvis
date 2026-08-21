@@ -1,0 +1,153 @@
+package intent
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"strings"
+
+	"jarvis/internal/app"
+)
+
+type Result int
+
+const (
+	Handled Result = iota
+	Exit
+	NotFound
+)
+
+type Router struct {
+	App *app.App
+}
+
+func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
+	line := strings.TrimSpace(input)
+	if line == "" {
+		return Handled
+	}
+	lower := strings.ToLower(line)
+	a := r.App
+
+	switch {
+	case lower == "exit" || lower == "quit" || lower == ":q" || lower == "q":
+		fmt.Fprintln(w, "o7 — see you tomorrow")
+		return Exit
+	case lower == "help" || lower == "?" || lower == "h":
+		a.Help(w)
+	case matches(lower, "how are we doing", "howre we doing", "how are things", "status", "briefing", "today", "how did we do", "whats the status", "whats up"):
+		a.Briefing(w)
+	case matches(lower, "what now", "next", "whats next", "what should i do"):
+		a.WhatNow(w)
+	case hasPrefix(lower, "review", "drill", "grind"):
+		if err := a.Review(w, stdin); err != nil {
+			fmt.Fprintf(w, "review: %v\n", err)
+		}
+	case hasPrefix(lower, "add", "new"):
+		if err := a.Add(strings.TrimSpace(stripFirst(line)), w); err != nil {
+			fmt.Fprintf(w, "add: %v\n", err)
+		}
+	case hasPrefix(lower, "done", "complete", "finished", "did"):
+		if err := a.Done(stripVerb(stripFirst(line)), w); err != nil {
+			fmt.Fprintf(w, "done: %v\n", err)
+		}
+	case hasPrefix(lower, "grade"):
+		fields := strings.Fields(stripFirst(line))
+		if len(fields) < 2 {
+			fmt.Fprintln(w, "usage: grade <id|title words> <1-4|good|hard|fail>")
+		} else if err := a.Grade(strings.Join(fields[:len(fields)-1], " "), fields[len(fields)-1], w); err != nil {
+			fmt.Fprintf(w, "grade: %v\n", err)
+		}
+	case hasPrefix(lower, "note", "capture", "remember that") && !hasPrefix(lower, "notebook"):
+		text := stripFirst(line)
+		if hasPrefix(lower, "remember that") {
+			text = strings.TrimSpace(strings.TrimPrefix(lower, "remember that"))
+		}
+		if err := a.Note(text, w); err != nil {
+			fmt.Fprintf(w, "note: %v\n", err)
+		}
+	case hasPrefix(lower, "inbox") && !strings.Contains(lower, "promote"):
+		if err := a.Inbox(w); err != nil {
+			fmt.Fprintf(w, "inbox: %v\n", err)
+		}
+	case hasPrefix(lower, "promote"):
+		if err := a.Promote(stripFirst(line), w); err != nil {
+			fmt.Fprintf(w, "promote: %v\n", err)
+		}
+	case hasPrefix(lower, "find", "search"):
+		if err := a.Find(stripFirst(line), w); err != nil {
+			fmt.Fprintf(w, "find: %v\n", err)
+		}
+	case hasPrefix(lower, "remember"):
+		if err := a.Remember(stripFirst(line), w); err != nil {
+			fmt.Fprintf(w, "remember: %v\n", err)
+		}
+	case matches(lower, "hunt", "pipeline", "applications", "jobs"):
+		a.Hunt(w)
+	case matches(lower, "sync", "check mail", "pull mail", "sync mail"):
+		if err := a.Sync(w); err != nil {
+			fmt.Fprintf(w, "sync: %v\n", err)
+		}
+	case matches(lower, "week", "weekly", "report", "weekly report"):
+		a.Week(w)
+	case matches(lower, "stats", "progress", "metrics"):
+		a.Stats(w)
+	case strings.HasPrefix(lower, "n ") && len(line) > 2 && !strings.HasPrefix(lower, "note"):
+		if err := a.Note(line[2:], w); err != nil {
+			fmt.Fprintf(w, "note: %v\n", err)
+		}
+	default:
+		return NotFound
+	}
+	return Handled
+}
+
+func (r *Router) NotFoundHelp(input string, w io.Writer) {
+	lower := strings.ToLower(strings.TrimSpace(input))
+	if strings.HasSuffix(lower, "?") {
+		topic := strings.TrimSuffix(lower, "?")
+		topic = strings.TrimSpace(strings.TrimPrefix(topic, strings.Join(strings.Fields(topic)[:1], " ")))
+		if topic == "" {
+			topic = strings.TrimSuffix(lower, "?")
+		}
+		if err := r.App.Remember(strings.TrimPrefix(topic, "what is "), w); err != nil {
+			fmt.Fprintf(w, "remember: %v\n", err)
+		}
+		return
+	}
+	fmt.Fprintf(w, "not sure what you mean by %q — try 'help', or 'remember %s'\n", input, input)
+}
+
+func matches(lower string, options ...string) bool {
+	for _, opt := range options {
+		if lower == opt || strings.HasPrefix(lower, opt+" ") || strings.HasPrefix(lower, opt+"?") {
+			return true
+		}
+	}
+	return false
+}
+
+func hasPrefix(lower string, options ...string) bool {
+	for _, opt := range options {
+		if strings.HasPrefix(lower, opt+" ") || lower == opt {
+			return true
+		}
+	}
+	return false
+}
+
+func stripFirst(line string) string {
+	fields := strings.Fields(line)
+	if len(fields) <= 1 {
+		return ""
+	}
+	return strings.TrimSpace(line[len(fields[0]):])
+}
+
+func stripVerb(phrase string) string {
+	phrase = strings.TrimSpace(phrase)
+	for _, v := range []string{"i ", "we ", "my ", "the ", "a ", "an ", "it ", "was ", "is "} {
+		phrase = strings.TrimPrefix(phrase, v)
+	}
+	return strings.TrimSpace(phrase)
+}
