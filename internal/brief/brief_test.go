@@ -53,6 +53,16 @@ func TestDailyBriefingSections(t *testing.T) {
 		Now:      now,
 		Greeting: "☀",
 		Streaks:  Streaks{Floor: 3, Referrals: 2, ReferralGoal: 5},
+		Funnel: &FunnelStats{
+			Applied:    8,
+			HumanReply: 2,
+			ATSReject:  5,
+			Silent14d:  3,
+			NewEvents: []store.Event{
+				{At: now, Kind: "email", Summary: "Databricks replied — recruiter screen request"},
+			},
+			SyncedAt: &now,
+		},
 	})
 
 	out := buf.String()
@@ -78,7 +88,12 @@ func TestDailyBriefingCadenceAndMilestones(t *testing.T) {
 	s, snap, now := buildSnap(t)
 	_ = s
 	var buf bytes.Buffer
-	Daily(&buf, Input{Snap: snap, Now: now, Greeting: "☀"})
+	Daily(&buf, Input{
+		Snap:     snap,
+		Now:      now,
+		Greeting: "☀",
+		Streaks:  Streaks{Referrals: 2, ReferralGoal: 5},
+	})
 
 	out := buf.String()
 	if !strings.Contains(out, "sunday floor BROKEN") {
