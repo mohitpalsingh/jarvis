@@ -48,6 +48,7 @@ type Item struct {
 	Type       ItemType  `yaml:"type"`
 	Domain     string    `yaml:"domain"`
 	Title      string    `yaml:"title"`
+	Body       string    `yaml:"-"`
 	Tags       []string  `yaml:"tags,omitempty"`
 	EstMinutes int       `yaml:"est_minutes"`
 	CreatedAt  time.Time `yaml:"created"`
@@ -181,6 +182,7 @@ func (s *Scheduler) NewItem(t ItemType, domain, title, body string, est int, now
 		Type:       t,
 		Domain:     domain,
 		Title:      title,
+		Body:       body,
 		Tags:       []string{},
 		EstMinutes: est,
 		CreatedAt:  now,
@@ -188,7 +190,6 @@ func (s *Scheduler) NewItem(t ItemType, domain, title, body string, est int, now
 	if t.IsSRS() {
 		item.FromCard(fsrs.NewCard())
 	}
-	_ = body
 	return item
 }
 
