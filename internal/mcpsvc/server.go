@@ -1,0 +1,229 @@
+package mcpsvc
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"io"
+	"strings"
+
+	"jarvis/internal/app"
+)
+
+const ProtocolVersion = "2024-11-05"
+
+type Server struct {
+	App *app.App
+}
+
+type rpcRequest struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id,omitempty"`
+	Method  string          `json:"method"`
+	Params  json.RawMessage `json:"params,omitempty"`
+}
+
+type rpcResponse struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id"`
+	Result  any             `json:"result,omitempty"`
+	Error   *rpcError       `json:"error,omitempty"`
+}
+
+type rpcError struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+type toolDef struct {
+	Name        string         `json:"name"`
+	Description string         `json:"description"`
+	InputSchema map[string]any `json:"inputSchema"`
+}
+
+func Serve(a *app.App, in io.Reader, out io.Writer) error {
+	s := &Server{App: a}
+	sc := bufio.NewScanner(in)
+	sc.Buffer(make([]byte, 1024*1024), 8*1024*1024)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "Content-Length:") {
+			continue
+		}
+		var req rpcRequest
+		if err := json.Unmarshal([]byte(line), &req); err != nil {
+			writeErr(out, nil, -32700, "parse error")
+			continue
+		}
+		resp := s.handle(&req)
+		if resp != nil {
+			b, _ := json.Marshal(resp)
+			fmt.Fprintf(out, "%s\n", b)
+		}
+	}
+	return sc.Err()
+}
+
+func writeErr(out io.Writer, id json.RawMessage, code int, msg string) {
+	b, _ := json.Marshal(rpcResponse{JSONRPC: "2.0", ID: id, Error: &rpcError{Code: code, Message: msg}})
+	fmt.Fprintln(out, string(b))
+}
+
+func (s *Server) handle(req *rpcRequest) *rpcResponse {
+	isNotification := len(req.ID) == 0
+	result, err := s.dispatch(req.Method, req.Params)
+	if isNotification {
+		return nil
+	}
+	if err != nil {
+		return &rpcResponse{JSONRPC: "2.0", ID: req.ID, Error: &rpcError{Code: -32000, Message: err.Error()}}
+	}
+	return &rpcResponse{JSONRPC: "2.0", ID: req.ID, Result: result}
+}
+
+func (s *Server) dispatch(method string, params json.RawMessage) (any, error) {
+	switch method {
+	case "initialize":
+		return map[string]any{
+			"protocolVersion": ProtocolVersion,
+			"capabilities":    map[string]any{"tools": map[string]any{}},
+			"serverInfo":      map[string]string{"name": "jarvis", "version": "0.1.0"},
+		}, nil
+	case "notifications/initialized":
+		return nil, nil
+	case "ping":
+		return map[string]any{}, nil
+	case "tools/list":
+		return map[string]any{"tools": s.tools()}, nil
+	case "tools/call":
+		return s.callTool(params)
+	}
+	return nil, fmt.Errorf("unknown method %q", method)
+}
+
+type callParams struct {
+	Name      string          `json:"name"`
+	Arguments json.RawMessage `json:"arguments,omitempty"`
+}
+
+func (s *Server) callTool(params json.RawMessage) (any, error) {
+	var cp callParams
+	if err := json.Unmarshal(params, &cp); err != nil {
+		return nil, fmt.Errorf("bad params: %w", err)
+	}
+	var args map[string]any
+	if len(cp.Arguments) > 0 {
+		json.Unmarshal(cp.Arguments, &args)
+	}
+
+	var sb strings.Builder
+	var err error
+
+	switch cp.Name {
+	case "jarvis_briefing":
+		s.App.Briefing(&sb)
+	case "jarvis_what_now":
+		s.App.WhatNow(&sb)
+	case "jarvis_add":
+		err = s.App.Add(assembleSpec(args), &sb)
+	case "jarvis_done":
+		q, _ := args["query"].(string)
+		err = s.App.Done(q, &sb)
+	case "jarvis_grade":
+		id, _ := args["item"].(string)
+		g, _ := args["grade"].(string)
+		err = s.App.Grade(id, g, &sb)
+	case "jarvis_capture":
+		text, _ := args["text"].(string)
+		err = s.App.Note(text, &sb)
+	case "jarvis_search":
+		q, _ := args["query"].(string)
+		err = s.App.Find(q, &sb)
+	case "jarvis_remember":
+		topic, _ := args["topic"].(string)
+		err = s.App.Remember(topic, &sb)
+	case "jarvis_inbox_promote":
+		line, _ := args["line"].(float64)
+		domain, _ := args["domain"].(string)
+		err = s.App.Promote(fmt.Sprintf("%d %s", int(line), domain), &sb)
+	case "jarvis_pipeline":
+		s.App.Hunt(&sb)
+	case "jarvis_sync":
+		err = s.App.Sync(&sb)
+	default:
+		return nil, fmt.Errorf("unknown tool %q", cp.Name)
+	}
+
+	if err != nil {
+		return map[string]any{
+			"content": []map[string]string{{"type": "text", "text": err.Error()}},
+			"isError": true,
+		}, nil
+	}
+	return map[string]any{
+		"content": []map[string]string{{"type": "text", "text": strings.TrimRight(sb.String(), "\n")}},
+	}, nil
+}
+
+func assembleSpec(args map[string]any) string {
+	spec := ""
+	if v, ok := args["type"]; ok {
+		spec += fmt.Sprint(v) + " "
+	}
+	if v, ok := args["domain"]; ok {
+		spec += fmt.Sprint(v) + " "
+	}
+	if v, ok := args["due"]; ok {
+		spec += "due " + fmt.Sprint(v) + " "
+	}
+	if v, ok := args["by"]; ok {
+		spec += "by " + fmt.Sprint(v) + " "
+	}
+	if v, ok := args["est_minutes"]; ok {
+		spec += fmt.Sprintf("%vm ", v)
+	}
+	if v, ok := args["title"]; ok {
+		spec += "\"" + fmt.Sprint(v) + "\" "
+	}
+	return strings.TrimSpace(spec)
+}
+
+func strSchema(props map[string]string, required []string) map[string]any {
+	p := map[string]any{}
+	for k, desc := range props {
+		p[k] = map[string]string{"type": "string", "description": desc}
+	}
+	return map[string]any{
+		"type":       "object",
+		"properties": p,
+		"required":   required,
+	}
+}
+
+func numProp(desc string) map[string]any {
+	return map[string]any{"type": "integer", "description": desc}
+}
+
+func (s *Server) tools() []toolDef {
+	addProps := map[string]any{
+		"type":    map[string]any{"type": "string", "enum": []string{"recall", "redo", "sla", "cadence", "milestone"}, "description": "item type"},
+		"domain":  map[string]any{"type": "string", "enum": []string{"hunt", "math", "dsa", "work", "research"}},
+		"title":   map[string]any{"type": "string", "description": "short title"},
+		"due":     map[string]any{"type": "string", "description": "for sla: today|tomorrow|mon..sun"},
+		"by":      map[string]any{"type": "string", "description": "for milestone: e.g. oct31"},
+		"minutes": numProp("estimated minutes"),
+	}
+	return []toolDef{
+		{Name: "jarvis_briefing", Description: "Mohit's full daily briefing: due actions, review queue, pipeline, streaks, milestones", InputSchema: strSchema(nil, nil)},
+		{Name: "jarvis_what_now", Description: "single next best action right now", InputSchema: strSchema(nil, nil)},
+		{Name: "jarvis_add", Description: "add a tracked item", InputSchema: addProps},
+		{Name: "jarvis_done", Description: "mark an sla/cadence/milestone complete by fuzzy title", InputSchema: strSchema(map[string]string{"query": "fuzzy title match"}, []string{"query"})},
+		{Name: "jarvis_grade", Description: "grade a spaced item: grade in 1-4 or again|hard|good|easy", InputSchema: strSchema(map[string]string{"item": "id or title words", "grade": "again|hard|good|easy"}, []string{"item", "grade"})},
+		{Name: "jarvis_capture", Description: "capture a note into inbox; inline #tags supported", InputSchema: strSchema(map[string]string{"text": "the note"}, []string{"text"})},
+		{Name: "jarvis_search", Description: "full-text search over items, notes, journal, corpus", InputSchema: strSchema(map[string]string{"query": "search text"}, []string{"query"})},
+		{Name: "jarvis_remember", Description: "everything jarvis knows about a topic, grouped by source with wikilinks", InputSchema: strSchema(map[string]string{"topic": "topic"}, []string{"topic"})},
+		{Name: "jarvis_inbox_promote", Description: "promote an inbox capture (by line number) to a recall card in a domain", InputSchema: strSchema(map[string]string{"line": "inbox line number as shown", "domain": "target domain"}, []string{"line", "domain"})},
+		{Name: "jarvis_pipeline", Description: "job application pipeline view + funnel stats", InputSchema: strSchema(nil, nil)},
+		{Name: "jarvis_sync", Description: "pull gmail inbox into application pipeline", InputSchema: strSchema(nil, nil)},
+	}
+}
