@@ -1,0 +1,10 @@
+.env
+*.env
+!*.env.example
+jarvis
+jarvis-*
+dist/
+*.test
+coverage.out
+data/state/cache.json
+.DS_Store
