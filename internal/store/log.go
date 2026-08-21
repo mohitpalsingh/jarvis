@@ -13,15 +13,15 @@ import (
 )
 
 type ReviewEntry struct {
-	At            time.Time        `json:"at"`
-	ItemID        string           `json:"item_id"`
-	ItemType      engine.ItemType  `json:"item_type"`
-	Domain        string           `json:"domain"`
-	Title         string           `json:"title"`
-	Grade         int              `json:"grade"`
-	Stability     float64          `json:"stability_after"`
-	Due           time.Time        `json:"due_after"`
-	ScheduledDays uint64           `json:"scheduled_days"`
+	At            time.Time       `json:"at"`
+	ItemID        string          `json:"item_id"`
+	ItemType      engine.ItemType `json:"item_type"`
+	Domain        string          `json:"domain"`
+	Title         string          `json:"title"`
+	Grade         int             `json:"grade"`
+	Stability     float64         `json:"stability_after"`
+	Due           time.Time       `json:"due_after"`
+	ScheduledDays uint64          `json:"scheduled_days"`
 }
 
 type Event struct {

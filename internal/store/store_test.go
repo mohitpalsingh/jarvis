@@ -94,9 +94,9 @@ func TestFindByTitleFuzzy(t *testing.T) {
 		st.Save(it)
 	}
 	cases := []struct {
-		query    string
-		wantHit  bool
-		wantTop  string
+		query   string
+		wantHit bool
+		wantTop string
 	}{
 		{"trie", true, "LC 208 Implement Trie"},
 		{"LC 421", true, "LC 421 Maximum XOR"},

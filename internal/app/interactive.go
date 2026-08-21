@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"jarvis/internal/engine"
-	syncpkg "jarvis/internal/sync"
 	"jarvis/internal/store"
+	syncpkg "jarvis/internal/sync"
 )
 
 func (a *App) Review(w io.Writer, input *bufio.Reader) error {

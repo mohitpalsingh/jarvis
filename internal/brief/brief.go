@@ -28,11 +28,11 @@ type Streaks struct {
 }
 
 type Input struct {
-	Snap       *engine.Snapshot
-	Now        time.Time
-	Streaks    Streaks
-	Funnel     *FunnelStats
-	Greeting   string
+	Snap     *engine.Snapshot
+	Now      time.Time
+	Streaks  Streaks
+	Funnel   *FunnelStats
+	Greeting string
 }
 
 func Daily(w io.Writer, in Input) {

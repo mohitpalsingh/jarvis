@@ -14,10 +14,10 @@ import (
 )
 
 type Store struct {
-	root   string
-	items  map[string]*engine.Item
-	files  map[string]string
-	sched  *engine.Scheduler
+	root  string
+	items map[string]*engine.Item
+	files map[string]string
+	sched *engine.Scheduler
 }
 
 func Open(root string, sched *engine.Scheduler) (*Store, error) {
@@ -71,29 +71,29 @@ func (s *Store) loadAll() error {
 }
 
 type itemDoc struct {
-	ID          string   `yaml:"id"`
-	Type        string   `yaml:"type"`
-	Domain      string   `yaml:"domain"`
-	Title       string   `yaml:"title"`
-	Tags        []string `yaml:"tags,omitempty"`
-	EstMinutes  int      `yaml:"est_minutes,omitempty"`
-	CreatedAt   time.Time `yaml:"created"`
-	Stability   float64  `yaml:"stability,omitempty"`
-	Difficulty  float64  `yaml:"difficulty,omitempty"`
-	Due         *time.Time `yaml:"due,omitempty"`
-	ScheduledDays uint64 `yaml:"scheduled_days,omitempty"`
-	ElapsedDays uint64   `yaml:"elapsed_days,omitempty"`
-	Reps        uint64   `yaml:"reps,omitempty"`
-	Lapses      uint64   `yaml:"lapses,omitempty"`
-	State       int8     `yaml:"fsrs_state,omitempty"`
-	LastReview  *time.Time `yaml:"last_review,omitempty"`
-	SLADue      *time.Time `yaml:"sla_due,omitempty"`
-	EscalatedAt *time.Time `yaml:"escalated_at,omitempty"`
-	PeriodDays  int      `yaml:"period_days,omitempty"`
-	Streak      int      `yaml:"streak,omitempty"`
-	LastDone    *time.Time `yaml:"last_done,omitempty"`
-	TargetDate  *time.Time `yaml:"target_date,omitempty"`
-	CompletedAt *time.Time `yaml:"completed_at,omitempty"`
+	ID            string     `yaml:"id"`
+	Type          string     `yaml:"type"`
+	Domain        string     `yaml:"domain"`
+	Title         string     `yaml:"title"`
+	Tags          []string   `yaml:"tags,omitempty"`
+	EstMinutes    int        `yaml:"est_minutes,omitempty"`
+	CreatedAt     time.Time  `yaml:"created"`
+	Stability     float64    `yaml:"stability,omitempty"`
+	Difficulty    float64    `yaml:"difficulty,omitempty"`
+	Due           *time.Time `yaml:"due,omitempty"`
+	ScheduledDays uint64     `yaml:"scheduled_days,omitempty"`
+	ElapsedDays   uint64     `yaml:"elapsed_days,omitempty"`
+	Reps          uint64     `yaml:"reps,omitempty"`
+	Lapses        uint64     `yaml:"lapses,omitempty"`
+	State         int8       `yaml:"fsrs_state,omitempty"`
+	LastReview    *time.Time `yaml:"last_review,omitempty"`
+	SLADue        *time.Time `yaml:"sla_due,omitempty"`
+	EscalatedAt   *time.Time `yaml:"escalated_at,omitempty"`
+	PeriodDays    int        `yaml:"period_days,omitempty"`
+	Streak        int        `yaml:"streak,omitempty"`
+	LastDone      *time.Time `yaml:"last_done,omitempty"`
+	TargetDate    *time.Time `yaml:"target_date,omitempty"`
+	CompletedAt   *time.Time `yaml:"completed_at,omitempty"`
 }
 
 func itemToDoc(i *engine.Item) itemDoc {

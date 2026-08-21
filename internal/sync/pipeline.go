@@ -18,12 +18,12 @@ type Application struct {
 }
 
 const (
-	StatusApplied    = "applied"
-	StatusAck        = "ack"
-	StatusRejected   = "rejected"
-	StatusInterview  = "interview"
-	StatusOffer      = "offer"
-	StatusSilent     = "silent"
+	StatusApplied   = "applied"
+	StatusAck       = "ack"
+	StatusRejected  = "rejected"
+	StatusInterview = "interview"
+	StatusOffer     = "offer"
+	StatusSilent    = "silent"
 )
 
 type Pipeline struct {

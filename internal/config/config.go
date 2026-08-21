@@ -50,8 +50,8 @@ func Load() (*Config, error) {
 	}
 
 	cfg := &Config{
-		DataDir:          resolveDataDir(values),
-		DailyMinutes:     intValue(values["JARVIS_DAILY_MINUTES"], 90),
+		DataDir:      resolveDataDir(values),
+		DailyMinutes: intValue(values["JARVIS_DAILY_MINUTES"], 90),
 		Retention: map[string]float64{
 			"math":     floatValue(values["JARVIS_RETENTION_MATH"], 0.90),
 			"dsa":      floatValue(values["JARVIS_RETENTION_DSA"], 0.85),
