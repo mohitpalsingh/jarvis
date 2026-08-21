@@ -69,6 +69,24 @@ func Daily(w io.Writer, in Input) {
 		fmt.Fprintln(w)
 	}
 
+	var soon []engine.Item
+	for _, s := range snap.SLAs {
+		if s.Tier() == 0 {
+			d := s.Item.DueAt()
+			if d.Sub(snap.Now) <= 72*time.Hour {
+				soon = append(soon, *s.Item)
+			}
+		}
+	}
+	if len(soon) > 0 {
+		sortItemsByDue(soon)
+		fmt.Fprintln(w, "UPCOMING ACTIONS")
+		for _, it := range soon {
+			fmt.Fprintf(w, " ◦ %s — %s [%s]\n", it.DueAt().Format("Mon 15:04"), it.Title, it.Domain)
+		}
+		fmt.Fprintln(w)
+	}
+
 	if len(snap.Queue) > 0 || len(snap.Slipped) > 0 {
 		fmt.Fprintln(w, "DUE")
 		for _, q := range snap.Queue {
@@ -230,5 +248,17 @@ func truncate(s string, n int) string {
 	if len(r) <= n {
 		return s
 	}
-	return string(r[:n-1]) + "…"
+	cut := string(r[:n-1])
+	if i := strings.LastIndexAny(cut, " —-("); i > n/2 {
+		cut = cut[:i]
+	}
+	return strings.TrimRight(cut, " ") + "…"
+}
+
+func sortItemsByDue(items []engine.Item) {
+	for i := 1; i < len(items); i++ {
+		for j := i; j > 0 && items[j].DueAt().Before(items[j-1].DueAt()); j-- {
+			items[j], items[j-1] = items[j-1], items[j]
+		}
+	}
 }

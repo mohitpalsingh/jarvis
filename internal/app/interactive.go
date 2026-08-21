@@ -84,10 +84,16 @@ func (a *App) Sync(w io.Writer) error {
 		return fmt.Errorf("fetch: %w", err)
 	}
 	newEvents := 0
+	unclassified := 0
 	log := store.NewLog(a.Cfg.DataDir, "events.jsonl")
 	for _, m := range msgs {
 		c := syncpkg.Classify(syncpkg.EmailMessage{From: m.From, Subject: m.Subject, Date: m.Date})
-		if c.Kind == "other" || c.Company == "unknown" {
+		if c.Kind == "other" {
+			continue
+		}
+		if c.Kind != "other" && c.Company == "unknown" {
+			unclassified++
+			log.Append(store.Event{At: a.Now(), Kind: "unclassified", Ref: m.From, Summary: m.Subject})
 			continue
 		}
 		_, changed, err := a.Pipeline.Apply(c.Kind, c.Company, c.RoleHint, m.Date)
@@ -101,8 +107,12 @@ func (a *App) Sync(w io.Writer) error {
 		}
 	}
 	fs := a.Pipeline.Funnel(a.Now())
-	fmt.Fprintf(w, "synced %d emails · %d pipeline updates · %d in flight · %d human replies · %d rejected · %d silent ≥14d\n",
+	fmt.Fprintf(w, "synced %d emails · %d pipeline updates · %d in flight · %d human replies · %d rejected · %d silent ≥14d",
 		len(msgs), newEvents, fs.Applied, fs.HumanReply, fs.ATSReject, fs.Silent14d)
+	if unclassified > 0 {
+		fmt.Fprintf(w, " · %d need manual triage (logged to events)", unclassified)
+	}
+	fmt.Fprintln(w)
 	a.journalSection("sync", fmt.Sprintf("%d updates", newEvents))
 	return nil
 }
@@ -126,7 +136,7 @@ func (a *App) Hunt(w io.Writer) {
 		if icon == "" {
 			icon = "·"
 		}
-		fmt.Fprintf(w, " %s %-14s %-28s %s · %s\n", icon, app.Status, truncateTitle(app.Company+" — "+app.Role), last, app.Company)
+		fmt.Fprintf(w, " %s %-10s %s · last signal %s\n", icon, app.Status, truncateTitle(app.Company+" — "+app.Role), last)
 	}
 	fs := a.Pipeline.Funnel(a.Now())
 	fmt.Fprintf(w, "\nfunnel: %d in flight · %d human replies · %d ats rejects · %d silent ≥14d\n",

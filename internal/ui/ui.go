@@ -41,18 +41,12 @@ func REPL(a *app.App, in io.Reader, out io.Writer) error {
 	}
 }
 
-func OneShot(a *app.App, phrase string, out io.Writer) error {
+func OneShot(a *app.App, phrase string, out io.Writer, in io.Reader) error {
 	router := &intent.Router{App: a}
-	reader := bufio.NewReader(io.NopCloser(newNopReader()))
+	reader := bufio.NewReader(in)
 	switch router.Route(phrase, out, reader) {
 	case intent.NotFound:
 		router.NotFoundHelp(phrase, out)
 	}
 	return nil
 }
-
-type nopReader struct{}
-
-func newNopReader() *nopReader { return &nopReader{} }
-
-func (n *nopReader) Read(p []byte) (int, error) { return 0, fmt.Errorf("eof") }
