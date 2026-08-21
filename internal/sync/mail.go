@@ -81,6 +81,13 @@ func Classify(msg EmailMessage) Classification {
 	return c
 }
 
+var rolePrefixes = map[string]bool{
+	"noreply": true, "no-reply": true, "notifications": true,
+	"jobs": true, "careers": true, "recruiting": true, "talent": true,
+	"hr": true, "hiring": true, "team": true, "mail": true, "email": true,
+	"info": true, "support": true, "hello": true,
+}
+
 func companyFrom(from, subject string) string {
 	from = strings.TrimSpace(from)
 	if i := strings.Index(from, "<"); i >= 0 && strings.HasSuffix(from, ">") {
@@ -99,10 +106,20 @@ func companyFrom(from, subject string) string {
 			return fallbackCompany(subject)
 		}
 	}
-	if freeMail[domain] || base == "noreply" || base == "no-reply" || base == "notifications" {
+	if freeMail[domain] || rolePrefixes[base] {
 		return fallbackCompany(subject)
 	}
-	return strings.Title(base)
+	if strings.Contains(base, "no-reply") || strings.Contains(base, "noreply") {
+		return fallbackCompany(subject)
+	}
+	return titleCase(base)
+}
+
+func titleCase(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 func fallbackCompany(subject string) string {
