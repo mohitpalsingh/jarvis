@@ -109,7 +109,7 @@ func itemToDoc(i *engine.Item) itemDoc {
 		Stability: i.Stability, Difficulty: i.Difficulty, Due: due,
 		ScheduledDays: i.ScheduledDays, ElapsedDays: i.ElapsedDays,
 		Reps: i.Reps, Lapses: i.Lapses, State: i.State, LastReview: i.LastReview,
-		SLADue: i.SLADue,
+		SLADue:     i.SLADue,
 		PeriodDays: i.PeriodDays, Streak: i.Streak, LastDone: i.LastDone,
 		TargetDate: i.TargetDate, CompletedAt: i.CompletedAt,
 	}

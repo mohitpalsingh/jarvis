@@ -63,7 +63,7 @@ type Item struct {
 	State         int8       `yaml:"fsrs_state,omitempty"`
 	LastReview    *time.Time `yaml:"last_review,omitempty"`
 
-	SLADue     *time.Time `yaml:"sla_due,omitempty"`
+	SLADue *time.Time `yaml:"sla_due,omitempty"`
 
 	PeriodDays int        `yaml:"period_days,omitempty"`
 	Streak     int        `yaml:"streak,omitempty"`
