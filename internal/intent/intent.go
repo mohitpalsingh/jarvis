@@ -143,6 +143,10 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		if err := a.Optimize(w); err != nil {
 			fmt.Fprintf(w, "optimize: %v\n", err)
 		}
+	case hasPrefix(lower, "export"):
+		if err := a.Export(stripFirst(line), w); err != nil {
+			fmt.Fprintf(w, "export: %v\n", err)
+		}
 	case hasPrefix(lower, "tune"):
 		fields := strings.Fields(lower)
 		apply := len(fields) > 1 && fields[1] == "apply"
