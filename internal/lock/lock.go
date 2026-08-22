@@ -25,6 +25,8 @@ func Acquire(dataDir string) (*FileLock, error) {
 		f.Close()
 		return nil, fmt.Errorf("another jarvis process holds the lock (%s) — close it or remove stale holder", path)
 	}
+	f.Truncate(0)
+	f.Seek(0, 0)
 	fmt.Fprintf(f, "%d\n", os.Getpid())
 	return &FileLock{f: f, held: true}, nil
 }

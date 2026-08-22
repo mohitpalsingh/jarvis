@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -35,6 +36,12 @@ func (a *App) loadWeights() {
 	var wf weightsFile
 	if json.Unmarshal(raw, &wf) != nil || len(wf.Weights) != 17 {
 		return
+	}
+	for i, v := range wf.Weights {
+		if math.IsNaN(v) || math.IsInf(v, 0) || v < optimize.WeightBounds[i][0] || v > optimize.WeightBounds[i][1] {
+			fmt.Fprintf(os.Stderr, "jarvis: ignoring corrupt fsrs-weights.json (w[%d]=%v out of range)\n", i, v)
+			return
+		}
 	}
 	var w fsrs.Weights
 	copy(w[:], wf.Weights)

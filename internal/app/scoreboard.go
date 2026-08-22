@@ -54,7 +54,7 @@ func (a *App) Scoreboard(w io.Writer) error {
 		case engine.TypeCadence:
 			if it.Streak > cadenceBest {
 				cadenceBest = it.Streak
-					cadenceName = it.Title
+				cadenceName = it.Title
 			}
 		}
 	}
@@ -62,7 +62,7 @@ func (a *App) Scoreboard(w io.Writer) error {
 	fmt.Fprintln(w, "SCOREBOARD")
 	tracking := "just started"
 	if !first.IsZero() {
-		days := int(a.Now().Sub(first).Hours() / 24) + 1
+		days := int(a.Now().Sub(first).Hours()/24) + 1
 		tracking = fmt.Sprintf("%d days", days)
 	}
 	fmt.Fprintf(w, " tracking %s · %d srs reviews · %.0f%% recall rate\n", tracking, len(srs), recallPct)

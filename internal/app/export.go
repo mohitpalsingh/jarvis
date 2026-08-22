@@ -18,10 +18,22 @@ func (a *App) Export(dest string, w io.Writer) error {
 	if !strings.HasSuffix(dest, ".tar.gz") {
 		return fmt.Errorf("export path must end in .tar.gz")
 	}
+	absDest, _ := filepath.Abs(dest)
+	absData, _ := filepath.Abs(a.Cfg.DataDir)
+	if strings.HasPrefix(absDest, absData+string(filepath.Separator)) {
+		return fmt.Errorf("export destination is inside the data dir — it would archive itself; pick a path outside %s", absData)
+	}
 	out, err := os.Create(dest)
 	if err != nil {
 		return err
 	}
+	failed := true
+	defer func() {
+		if failed {
+			out.Close()
+			os.Remove(dest)
+		}
+	}()
 	gz := gzip.NewWriter(out)
 	tw := tar.NewWriter(gz)
 
@@ -62,20 +74,18 @@ func (a *App) Export(dest string, w io.Writer) error {
 		return nil
 	})
 	if err != nil {
-		out.Close()
 		return err
 	}
 	if err := tw.Close(); err != nil {
-		out.Close()
 		return err
 	}
 	if err := gz.Close(); err != nil {
-		out.Close()
 		return err
 	}
 	if err := out.Close(); err != nil {
 		return err
 	}
+	failed = false
 	fmt.Fprintf(w, "exported %d files → %s (%s)\n", files, dest, humanBytes(fileSize(dest)))
 	a.journalSection("export", dest)
 	return nil

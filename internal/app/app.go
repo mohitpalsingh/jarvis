@@ -140,6 +140,13 @@ func (a *App) snapshot() *engine.Snapshot {
 }
 
 func (a *App) Briefing(w io.Writer) {
+	in := a.renderBriefing(w)
+	a.journalSection("briefing", fmt.Sprintf("%d due · %d committed min", in.Snap.UsedMinutes+len(in.Snap.Slipped), in.Snap.UsedMinutes))
+}
+
+// renderBriefing composes the briefing without side effects; Briefing wraps
+// it with the journal entry.
+func (a *App) renderBriefing(w io.Writer) brief.Input {
 	in := brief.Input{
 		Snap:     a.snapshot(),
 		Now:      a.Now(),
@@ -172,7 +179,7 @@ func (a *App) Briefing(w io.Writer) {
 		}
 	}
 	brief.Daily(w, in)
-	a.journalSection("briefing", fmt.Sprintf("%d due · %d committed min", in.Snap.UsedMinutes+len(in.Snap.Slipped), in.Snap.UsedMinutes))
+	return in
 }
 
 func (a *App) journalSection(section, content string) {

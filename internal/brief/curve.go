@@ -3,9 +3,9 @@ package brief
 import (
 	"fmt"
 	"io"
+	"jarvis/internal/store"
 	"sort"
 	"strings"
-	"jarvis/internal/store"
 )
 
 // RetentionCurve buckets srs reviews by the actual gap since that item's
@@ -60,7 +60,6 @@ func RetentionCurve(w io.Writer, reviews []store.ReviewEntry) {
 		fmt.Fprintln(w, " (needs repeated reviews of the same items)")
 	}
 }
-
 
 func renderBar(pct float64) string {
 	filled := int(pct / 10)

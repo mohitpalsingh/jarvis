@@ -22,8 +22,9 @@ func (a *App) Ask(question string, w io.Writer) error {
 	}
 
 	var contextBuf bytes.Buffer
-	a.Briefing(&contextBuf)
+	a.renderBriefing(&contextBuf)
 	var rememberBuf bytes.Buffer
+	seen := map[string]bool{}
 	keywords := strings.Fields(strings.ToLower(question))
 	for _, kw := range keywords {
 		if len(kw) < 4 {
@@ -34,6 +35,11 @@ func (a *App) Ask(question string, w io.Writer) error {
 			continue
 		}
 		for _, h := range hits {
+			key := h.Source + ":" + h.Title
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
 			fmt.Fprintf(&rememberBuf, "- [%s] %s\n", h.Source, h.Title)
 		}
 	}

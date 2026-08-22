@@ -95,7 +95,7 @@ func TestWeightClampingStaysInBounds(t *testing.T) {
 		t.Fatal(err)
 	}
 	for k, w := range res.Weights {
-		lo, hi := weightBounds[k][0], weightBounds[k][1]
+		lo, hi := WeightBounds[k][0], WeightBounds[k][1]
 		if w < lo-1e-9 || w > hi+1e-9 {
 			t.Errorf("w[%d]=%.3f out of [%g,%g]", k, w, lo, hi)
 		}

@@ -15,9 +15,10 @@ const (
 	Epsilon          = 1e-4
 	MinImprovement   = 0.995
 	MaxPointsPerItem = 200
+	MinElapsedDays   = 1.0 / 24.0
 )
 
-var weightBounds = [][2]float64{
+var WeightBounds = [][2]float64{
 	{0.1, 20}, {0.1, 20}, {0.1, 20}, {0.1, 20},
 	{1, 10}, {0.1, 5}, {0.1, 3}, {0, 0.5},
 	{0.1, 5}, {0.01, 1}, {0.1, 5}, {0.1, 10},
@@ -69,15 +70,15 @@ func Loss(items []ItemReviews, w fsrs.Weights, retention float64) (float64, int)
 		for _, step := range item.Steps {
 			if card.Reps > 0 && !card.LastReview.IsZero() {
 				elapsed := step.At.Sub(card.LastReview).Hours() / 24
-				if elapsed < 0 {
-					elapsed = 0
+				if elapsed < MinElapsedDays {
+					continue
 				}
 				r := retrievability(elapsed, card.Stability)
 				y := 0.0
 				if step.Grade >= 2 {
 					y = 1
 				}
-				rc := math.Max(1e-6, math.Min(1-1e-6, r))
+				rc := math.Max(0.01, math.Min(0.99, r))
 				bce += -(y*math.Log(rc) + (1-y)*math.Log(1-rc))
 				n++
 			}
@@ -106,15 +107,19 @@ func clampWeight(v float64, bounds [2]float64) float64 {
 // Optimize fits the 17 FSRS weights to the observed review outcomes via
 // finite-difference gradient descent. It returns the best weights found;
 // callers decide whether the improvement justifies persisting them.
+// Each item's history is truncated to its most recent MaxPointsPerItem steps
+// so runtime stays bounded no matter how long the logs grow.
 func Optimize(items []ItemReviews, retention float64, progress func(done int)) (Result, error) {
+	truncated := make([]ItemReviews, len(items))
 	total := 0
-	for _, it := range items {
-		n := len(it.Steps)
-		if n > MaxPointsPerItem {
-			n = MaxPointsPerItem
+	for i, it := range items {
+		if len(it.Steps) > MaxPointsPerItem {
+			it.Steps = it.Steps[len(it.Steps)-MaxPointsPerItem:]
 		}
-		total += n
+		truncated[i] = it
+		total += len(it.Steps)
 	}
+	items = truncated
 	if total < MinPoints {
 		return Result{}, fmt.Errorf("need %d scored reviews, have %d", MinPoints, total)
 	}
@@ -152,7 +157,7 @@ func Optimize(items []ItemReviews, retention float64, progress func(done int)) (
 			break
 		}
 		for k := range w {
-			w[k] = clampWeight(w[k]-lr*grad[k]/maxAbs, weightBounds[k])
+			w[k] = clampWeight(w[k]-lr*grad[k]/maxAbs, WeightBounds[k])
 		}
 		newLoss, _ := Loss(items, w, retention)
 		if newLoss < best.FinalLoss {
