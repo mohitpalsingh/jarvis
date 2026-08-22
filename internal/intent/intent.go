@@ -119,6 +119,10 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		a.Week(w)
 	case matches(lower, "stats", "progress", "metrics"):
 		a.Stats(w)
+	case hasPrefix(lower, "tune"):
+		if err := a.Tune(strings.Contains(lower, "apply"), w); err != nil {
+			fmt.Fprintf(w, "tune: %v\n", err)
+		}
 	case strings.HasPrefix(lower, "n ") && len(line) > 2 && !strings.HasPrefix(lower, "note"):
 		if err := a.Note(line[2:], w); err != nil {
 			fmt.Fprintf(w, "note: %v\n", err)

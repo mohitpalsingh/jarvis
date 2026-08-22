@@ -175,6 +175,13 @@ func (s *Scheduler) paramsFor(domain string) *fsrs.Parameters {
 	return s.params[domain]
 }
 
+func (s *Scheduler) RetentionFor(domain string) float64 {
+	if r, ok := s.retention[domain]; ok {
+		return r
+	}
+	return 0.90
+}
+
 func (s *Scheduler) NewItem(t ItemType, domain, title, body string, est int, now time.Time) *Item {
 	item := &Item{
 		ID:         NewID(),

@@ -1,8 +1,11 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -26,7 +29,7 @@ type App struct {
 }
 
 func New(cfg *config.Config) (*App, error) {
-	sched := engine.NewScheduler(cfg.Retention)
+	sched := engine.NewScheduler(effectiveRetention(cfg))
 	st, err := store.Open(cfg.DataDir, sched)
 	if err != nil {
 		return nil, fmt.Errorf("open store: %w", err)
@@ -44,6 +47,26 @@ func New(cfg *config.Config) (*App, error) {
 		a.Mail = &sync.GmailClient{Host: cfg.GmailHost, User: cfg.GmailUser, Password: cfg.GmailAppPassword}
 	}
 	return a, nil
+}
+
+func effectiveRetention(cfg *config.Config) map[string]float64 {
+	out := map[string]float64{}
+	for d, r := range cfg.Retention {
+		out[d] = r
+	}
+	raw, err := os.ReadFile(filepath.Join(cfg.DataDir, "state", "tuning.json"))
+	if err != nil {
+		return out
+	}
+	var overrides map[string]float64
+	if json.Unmarshal(raw, &overrides) == nil {
+		for d, r := range overrides {
+			if r >= 0.5 && r < 1.0 {
+				out[d] = r
+			}
+		}
+	}
+	return out
 }
 
 func (a *App) greeting() string {
