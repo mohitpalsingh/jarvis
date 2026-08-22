@@ -89,6 +89,17 @@ data/
 └── state/*.jsonl            # review log + events (append-only history)
 ```
 
+## v0.2 additions
+
+- `event add <name> on <date>` / `cram <event>` — decay forecasting before interviews and deadlines
+- `tune [apply]` — adaptive retention from your own grading history
+- `cal [file.ics]` — calendar view + milestone import
+- `metrics` — Codeforces/GitHub/LeetCode collectors (httptest-verified)
+- `doctor` — config and data health check
+- Cross-process locking — safe alongside MCP mode
+
+See ROADMAP.md for the v0.3 horizon.
+
 ## Development
 
 ```bash
