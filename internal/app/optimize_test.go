@@ -23,6 +23,7 @@ func TestOptimizePersistsAndLoads(t *testing.T) {
 	base := time.Date(2026, 5, 1, 9, 0, 0, 0, time.UTC)
 
 	for item := 0; item < 60; item++ {
+		params := fsrs.DefaultParam()
 		card := fsrs.NewCard()
 		at := base.Add(time.Duration(item) * time.Hour)
 		for step := 0; step < 4; step++ {
@@ -34,9 +35,9 @@ func TestOptimizePersistsAndLoads(t *testing.T) {
 				At: at, ItemID: "it" + strconv.Itoa(item), ItemType: engine.TypeRedo,
 				Domain: "dsa", Grade: grade, Stability: card.Stability,
 			})
-			info := fsrs.DefaultParam().Repeat(card, at)
+			info := params.Repeat(card, at)
 			card = info[fsrs.Rating(grade)].Card
-			at = at.Add(time.Duration(8+(item*7+step*13+int64(3))%25) * 24 * time.Hour)
+			at = at.Add(time.Duration(8+(item*7+step*13+3)%25) * 24 * time.Hour)
 		}
 	}
 
