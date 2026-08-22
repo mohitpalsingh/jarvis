@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"jarvis/internal/brain"
@@ -28,19 +29,15 @@ type App struct {
 	Mail       sync.MailClient
 	FileLock   *lock.FileLock
 	AlertBell  bool
-	inSession  int
+	inSession  atomic.Int32
 	Now        func() time.Time
 }
 
 // EnterSession marks an interactive grading session as active so TUI input
 // can be bridged to it instead of routed as new commands.
-func (a *App) EnterSession() { a.inSession++ }
-func (a *App) ExitSession() {
-	if a.inSession > 0 {
-		a.inSession--
-	}
-}
-func (a *App) InSession() bool { return a.inSession > 0 }
+func (a *App) EnterSession()   { a.inSession.Add(1) }
+func (a *App) ExitSession()    { a.inSession.Add(-1) }
+func (a *App) InSession() bool { return a.inSession.Load() > 0 }
 
 func New(cfg *config.Config) (*App, error) {
 	fileLock, err := lock.Acquire(cfg.DataDir)

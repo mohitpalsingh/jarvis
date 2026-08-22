@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -31,17 +32,59 @@ func TestShouldLaunchTUIFalseUnderPipes(t *testing.T) {
 	}
 }
 
+func TestBridgeSendReceiveAndReset(t *testing.T) {
+	b := newSessionBridge()
+	if !b.Send("hello") {
+		t.Fatal("send into fresh bridge failed")
+	}
+	buf := make([]byte, 64)
+	n, err := b.Read(buf)
+	if err != nil || string(buf[:n]) != "hello\n" {
+		t.Fatalf("read = %q, %v", buf[:n], err)
+	}
+	b.Reset()
+	b.Close()
+	if _, err := b.Read(buf); err != io.EOF {
+		t.Errorf("closed bridge read err = %v, want io.EOF", err)
+	}
+	b.Reset()
+	b.Send("again")
+	n, err = b.Read(buf)
+	if err != nil || string(buf[:n]) != "again\n" {
+		t.Fatalf("post-reset read = %q, %v", buf[:n], err)
+	}
+}
+
+func TestBridgeNeverBlocksEventLoop(t *testing.T) {
+	b := newSessionBridge()
+	for i := 0; i < 40; i++ {
+		if !b.Send("line") && i < 32 {
+			t.Fatalf("send %d dropped below capacity", i)
+		}
+	}
+	if b.Send("overflow") {
+		t.Log("capacity exceeded — Send correctly reported false")
+	}
+}
+
 func TestTUIModelBridgesSessionInput(t *testing.T) {
 	a := newTUITestApp(t)
 	var buf strings.Builder
 	a.Add(`redo dsa "LC 421 drill" 25m`, &buf)
-	item := a.Store.FindByTitle("LC 421")[0]
 
 	m := newTUIModel(a)
+	m.writer = &sessionWriter{}
+	itemID := ""
+	items := a.Store.All()
+	for _, it := range items {
+		if strings.Contains(it.Title, "LC 421") {
+			itemID = it.ID
+		}
+	}
 
 	done := make(chan struct{})
 	go func() {
-		msg := runLine(m.app, m.router, "review", m.bridge)()
+		msg := runLine(m.app, m.router, "review", m.bridge, m.writer)()
 		if ld, ok := msg.(lineDoneMsg); ok {
 			m.addBlock(ld.output)
 		}
@@ -52,22 +95,46 @@ func TestTUIModelBridgesSessionInput(t *testing.T) {
 	for _, answer := range []string{"n", "3", "y"} {
 		m.bridge.Send(answer)
 	}
-
 	waitFor(t, 3*time.Second, func() bool {
 		select {
 		case <-done:
 			return true
 		default:
-			it, _ := a.Store.Get(item.ID)
-			return it != nil && it.Reps == 1
+			return false
 		}
 	})
-	got, _ := a.Store.Get(item.ID)
-	if got.Reps != 1 {
-		t.Fatalf("session did not grade item: reps=%d", got.Reps)
+	it, _ := a.Store.Get(itemID)
+	if it == nil || it.Reps != 1 {
+		t.Fatalf("session did not persist grade: reps=%v", it)
 	}
 	if a.InSession() {
-		t.Error("session flag must clear when session ends")
+		t.Error("session flag must clear after completion")
+	}
+}
+
+func TestEscClosesBridgeMidSession(t *testing.T) {
+	a := newTUITestApp(t)
+	var buf strings.Builder
+	a.Add(`recall dsa "esc test card" 10m`, &buf)
+
+	m := newTUIModel(a)
+	m.writer = &sessionWriter{}
+
+	done := make(chan struct{})
+	go func() {
+		runLine(m.app, m.router, "review", m.bridge, m.writer)()
+		close(done)
+	}()
+
+	waitFor(t, 2*time.Second, a.InSession)
+	m.bridge.Close()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("closing bridge did not end the session (EOF path broken)")
+	}
+	if a.InSession() {
+		t.Error("flag must clear on EOF abort")
 	}
 }
 

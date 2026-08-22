@@ -51,7 +51,7 @@ func Load() (*Config, error) {
 
 	cfg := &Config{
 		DataDir:      resolveDataDir(values),
-		DailyMinutes: intValue(values["JARVIS_DAILY_MINUTES"], 90),
+		DailyMinutes: maxInt(1, intValue(values["JARVIS_DAILY_MINUTES"], 90)),
 		Retention: map[string]float64{
 			"math":     floatValue(values["JARVIS_RETENTION_MATH"], 0.90),
 			"dsa":      floatValue(values["JARVIS_RETENTION_DSA"], 0.85),
@@ -166,6 +166,13 @@ func intValue(s string, def int) int {
 		return n
 	}
 	return def
+}
+
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
 }
 
 func floatValue(s string, def float64) float64 {

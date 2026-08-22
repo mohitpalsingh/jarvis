@@ -30,26 +30,37 @@ func (a *App) boostDomains() map[string]bool {
 	return boost
 }
 
-// prioritize applies event-domain boosts then interleaves the review queue.
-// Boosted entries surface first; interleaving keeps practice mixed.
+// prioritize keeps risk tiers primary (overdue before due-today), applies
+// event-domain boosts within each tier, then interleaves for mixed practice.
 func (a *App) prioritize(snap *engine.Snapshot) {
 	if snap == nil || len(snap.Queue) < 2 {
 		return
 	}
-	boost := a.boostDomains()
-	if len(boost) == 0 {
-		snap.Queue = engine.Interleave(snap.Queue)
-		return
-	}
-	var hot, rest []engine.QueueEntry
+	now := a.Now()
+	var overdue, current []engine.QueueEntry
 	for _, e := range snap.Queue {
-		if boost[e.Item.Domain] {
-			hot = append(hot, e)
+		if e.Item.Overdue(now) {
+			overdue = append(overdue, e)
 		} else {
-			rest = append(rest, e)
+			current = append(current, e)
 		}
 	}
-	snap.Queue = append(engine.Interleave(hot), engine.Interleave(rest)...)
+	boost := a.boostDomains()
+	split := func(in []engine.QueueEntry) []engine.QueueEntry {
+		if len(boost) == 0 {
+			return engine.Interleave(in)
+		}
+		var hot, rest []engine.QueueEntry
+		for _, e := range in {
+			if boost[e.Item.Domain] {
+				hot = append(hot, e)
+			} else {
+				rest = append(rest, e)
+			}
+		}
+		return append(engine.Interleave(hot), engine.Interleave(rest)...)
+	}
+	snap.Queue = append(split(overdue), split(current)...)
 }
 
 type DayLoad struct {
@@ -64,24 +75,31 @@ func (a *App) WorkloadForecast(days int) []DayLoad {
 	now := a.Now()
 	bucket := map[string]*DayLoad{}
 	order := []string{}
+	loc := now.Location()
 	for i := 0; i < days; i++ {
-		key := now.AddDate(0, 0, i).Format("2006-01-02")
+		key := now.AddDate(0, 0, i).In(loc).Format("2006-01-02")
 		bucket[key] = &DayLoad{Date: key}
 		order = append(order, key)
 	}
 	for _, item := range a.Store.All() {
-		if !item.IsSRS() || item.IsDone() || item.Due.IsZero() || item.Reps == 0 {
+		if !item.IsSRS() || item.IsDone() || item.Due.IsZero() {
 			continue
 		}
-		key := item.Due.Format("2006-01-02")
-		if b, ok := bucket[key]; ok {
-			est := item.EstMinutes
-			if est <= 0 {
-				est = 10
-			}
-			b.Minutes += est
-			b.Items++
+		dueLocal := item.Due.In(loc)
+		key := dueLocal.Format("2006-01-02")
+		b, ok := bucket[key]
+		if !ok {
+			continue
 		}
+		if item.Reps == 0 && dueLocal.After(now) {
+			continue
+		}
+		est := item.EstMinutes
+		if est <= 0 {
+			est = 10
+		}
+		b.Minutes += est
+		b.Items++
 	}
 	out := make([]DayLoad, 0, len(order))
 	for _, key := range order {
