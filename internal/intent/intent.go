@@ -37,6 +37,8 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		a.Help(w)
 	case matches(lower, "how are we doing", "howre we doing", "how are things", "status", "briefing", "today", "how did we do", "whats the status", "whats up"):
 		a.Briefing(w)
+	case matches(lower, "day", "my day", "full day"):
+		a.Day(w)
 	case matches(lower, "what now", "next", "whats next", "what should i do"):
 		a.WhatNow(w)
 	case hasPrefix(lower, "review", "drill", "grind"):

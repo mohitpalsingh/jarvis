@@ -28,12 +28,13 @@ type Streaks struct {
 }
 
 type Input struct {
-	Snap     *engine.Snapshot
-	Now      time.Time
-	Streaks  Streaks
-	Funnel   *FunnelStats
-	Greeting string
-	Forecast []string
+	Snap      *engine.Snapshot
+	Now       time.Time
+	Streaks   Streaks
+	Funnel    *FunnelStats
+	Greeting  string
+	Forecast  []string
+	AlertBell bool
 }
 
 func Daily(w io.Writer, in Input) {
@@ -58,6 +59,9 @@ func Daily(w io.Writer, in Input) {
 		case 1:
 			tier1 = true
 		}
+	}
+	if in.AlertBell && (tier2 || tier3) {
+		fmt.Fprint(w, "\a")
 	}
 	if tier1 || tier2 || tier3 {
 		fmt.Fprintln(w, "⚠ ACTIONS DUE")
@@ -103,10 +107,10 @@ func Daily(w io.Writer, in Input) {
 			case q.Reason == "new":
 				note = " · new"
 			}
-			fmt.Fprintf(w, " %s %-46s %2dm%s\n", marker, truncate(q.Item.Title, 46), q.Item.EstMinutes, note)
+			fmt.Fprintf(w, " %s %-46s %2dm%s\n", marker, Truncate(q.Item.Title, 46), q.Item.EstMinutes, note)
 		}
 		for _, q := range snap.Slipped {
-			fmt.Fprintf(w, " … slips to tomorrow: %s (%dm)\n", truncate(q.Item.Title, 40), q.Item.EstMinutes)
+			fmt.Fprintf(w, " … slips to tomorrow: %s (%dm)\n", Truncate(q.Item.Title, 40), q.Item.EstMinutes)
 		}
 		fmt.Fprintln(w)
 	}
@@ -136,7 +140,7 @@ func Daily(w io.Writer, in Input) {
 
 	var cadenceParts []string
 	for _, c := range snap.Cadences {
-		label := strings.ToLower(truncate(c.Item.Title, 18))
+		label := strings.ToLower(Truncate(c.Item.Title, 18))
 		switch {
 		case c.Broken:
 			cadenceParts = append(cadenceParts, fmt.Sprintf("%s BROKEN", label))
@@ -167,7 +171,7 @@ func Daily(w io.Writer, in Input) {
 			if i >= 3 {
 				break
 			}
-			bits = append(bits, fmt.Sprintf("%s: %dd", truncate(m.Item.Title, 24), m.DaysLeft))
+			bits = append(bits, fmt.Sprintf("%s: %dd", Truncate(m.Item.Title, 24), m.DaysLeft))
 		}
 		fmt.Fprintf(w, "⏳ %s\n", strings.Join(bits, " · "))
 	}
@@ -178,7 +182,7 @@ func Daily(w io.Writer, in Input) {
 			if i > 0 {
 				fmt.Fprint(w, ", ")
 			}
-			fmt.Fprintf(w, "%s (%s)", truncate(u.Title, 30), u.Due.Format("Jan 2"))
+			fmt.Fprintf(w, "%s (%s)", Truncate(u.Title, 30), u.Due.Format("Jan 2"))
 		}
 		fmt.Fprintln(w)
 	}
@@ -257,7 +261,8 @@ func sortStrings(s []string) {
 	}
 }
 
-func truncate(s string, n int) string {
+// Truncate cuts at a word boundary, rune-safe; exported for app views.
+func Truncate(s string, n int) string {
 	r := []rune(s)
 	if len(r) <= n {
 		return s

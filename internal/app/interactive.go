@@ -14,6 +14,8 @@ import (
 )
 
 func (a *App) Review(w io.Writer, input *bufio.Reader) error {
+	a.EnterSession()
+	defer a.ExitSession()
 	now := a.Now()
 	snap := a.Sched.BuildSnapshot(a.Store.All(), now, a.Cfg.DailyMinutes)
 	due := []*engine.Item{}

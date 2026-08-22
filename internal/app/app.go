@@ -27,8 +27,20 @@ type App struct {
 	PrepEvents *store.PrepEventLog
 	Mail       sync.MailClient
 	FileLock   *lock.FileLock
+	AlertBell  bool
+	inSession  int
 	Now        func() time.Time
 }
+
+// EnterSession marks an interactive grading session as active so TUI input
+// can be bridged to it instead of routed as new commands.
+func (a *App) EnterSession() { a.inSession++ }
+func (a *App) ExitSession() {
+	if a.inSession > 0 {
+		a.inSession--
+	}
+}
+func (a *App) InSession() bool { return a.inSession > 0 }
 
 func New(cfg *config.Config) (*App, error) {
 	fileLock, err := lock.Acquire(cfg.DataDir)
@@ -136,7 +148,9 @@ func hasTag(i *engine.Item, tag string) bool {
 }
 
 func (a *App) snapshot() *engine.Snapshot {
-	return a.Sched.BuildSnapshot(a.Store.All(), a.Now(), a.Cfg.DailyMinutes)
+	snap := a.Sched.BuildSnapshot(a.Store.All(), a.Now(), a.Cfg.DailyMinutes)
+	a.prioritize(snap)
+	return snap
 }
 
 func (a *App) Briefing(w io.Writer) {
@@ -148,11 +162,12 @@ func (a *App) Briefing(w io.Writer) {
 // it with the journal entry.
 func (a *App) renderBriefing(w io.Writer) brief.Input {
 	in := brief.Input{
-		Snap:     a.snapshot(),
-		Now:      a.Now(),
-		Greeting: a.greeting(),
-		Streaks:  a.streaks(),
-		Forecast: a.UpcomingForecastSummaries(),
+		Snap:      a.snapshot(),
+		Now:       a.Now(),
+		Greeting:  a.greeting(),
+		Streaks:   a.streaks(),
+		Forecast:  a.UpcomingForecastSummaries(),
+		AlertBell: a.AlertBell,
 	}
 	if apps, err := a.Pipeline.Load(); err == nil && len(apps) > 0 {
 		fs := a.Pipeline.Funnel(a.Now())
@@ -226,6 +241,7 @@ func (a *App) Week(w io.Writer) {
 		return
 	}
 	brief.Weekly(w, reviews, a.Now(), a.snapshot())
+	a.RenderWorkload(w)
 }
 
 func (a *App) Stats(w io.Writer) {

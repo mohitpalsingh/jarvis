@@ -174,6 +174,8 @@ func containsFold(list []string, s string) bool {
 }
 
 func (a *App) Cram(name string, w io.Writer, readLine func() (string, bool)) error {
+	a.EnterSession()
+	defer a.ExitSession()
 	ev, err := a.PrepEvents.FindByName(name)
 	if err != nil {
 		return err
