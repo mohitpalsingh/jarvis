@@ -78,6 +78,10 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		if err := a.Find(stripFirst(line), w); err != nil {
 			fmt.Fprintf(w, "find: %v\n", err)
 		}
+	case hasPrefix(lower, "ask "):
+		if err := a.Ask(stripFirst(line), w); err != nil {
+			fmt.Fprintf(w, "ask: %v\n", err)
+		}
 	case hasPrefix(lower, "remember"):
 		if err := a.Remember(stripFirst(line), w); err != nil {
 			fmt.Fprintf(w, "remember: %v\n", err)
