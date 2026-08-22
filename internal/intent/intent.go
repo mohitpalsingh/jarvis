@@ -88,6 +88,33 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		if err := a.Sync(w); err != nil {
 			fmt.Fprintf(w, "sync: %v\n", err)
 		}
+	case hasPrefix(lower, "event"):
+		sub := stripFirst(line)
+		switch {
+		case sub == "" || strings.HasPrefix(strings.ToLower(sub), "list"):
+			if err := a.EventList(w); err != nil {
+				fmt.Fprintf(w, "event: %v\n", err)
+			}
+		case hasPrefix(lower, "event add"):
+			if err := a.EventAdd(stripFirst(stripFirst(line)), w); err != nil {
+				fmt.Fprintf(w, "event: %v\n", err)
+			}
+		case hasPrefix(lower, "event done") || hasPrefix(lower, "event close"):
+			if err := a.EventDone(stripFirst(stripFirst(line)), w); err != nil {
+				fmt.Fprintf(w, "event: %v\n", err)
+			}
+		default:
+			fmt.Fprintln(w, "usage: event [add <name> on <date> | list | done <name>]")
+		}
+	case hasPrefix(lower, "cram"):
+		topic := stripFirst(line)
+		if topic == "" {
+			if err := a.EventList(w); err != nil {
+				fmt.Fprintf(w, "cram: %v\n", err)
+			}
+		} else if err := a.Cram(topic, w, func() string { return readLine(stdin) }); err != nil {
+			fmt.Fprintf(w, "cram: %v\n", err)
+		}
 	case matches(lower, "week", "weekly", "report", "weekly report"):
 		a.Week(w)
 	case matches(lower, "stats", "progress", "metrics"):
@@ -122,6 +149,11 @@ func stripCaseInsensitivePrefix(line, prefix string) string {
 	if len(line) >= len(prefix) && strings.EqualFold(line[:len(prefix)], prefix) {
 		return strings.TrimSpace(line[len(prefix):])
 	}
+	return strings.TrimSpace(line)
+}
+
+func readLine(r *bufio.Reader) string {
+	line, _ := r.ReadString('\n')
 	return strings.TrimSpace(line)
 }
 

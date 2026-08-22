@@ -40,6 +40,11 @@ func NewLog(root, name string) *Log {
 	return &Log{path: filepath.Join(root, "state", name)}
 }
 
+// NewLogAt targets an exact file path without appending the state segment.
+func NewLogAt(path string) *Log {
+	return &Log{path: path}
+}
+
 func (l *Log) Append(v any) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()

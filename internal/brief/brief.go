@@ -33,6 +33,7 @@ type Input struct {
 	Streaks  Streaks
 	Funnel   *FunnelStats
 	Greeting string
+	Forecast []string
 }
 
 func Daily(w io.Writer, in Input) {
@@ -121,6 +122,14 @@ func Daily(w io.Writer, in Input) {
 		if in.Funnel.SyncedAt != nil {
 			fmt.Fprintf(w, " synced %s · %d applied · %d human replies · %d ats rejects\n",
 				in.Funnel.SyncedAt.Format("15:04"), in.Funnel.Applied, in.Funnel.HumanReply, in.Funnel.ATSReject)
+		}
+		fmt.Fprintln(w)
+	}
+
+	if len(in.Forecast) > 0 {
+		fmt.Fprintln(w, "FORECAST")
+		for _, line := range in.Forecast {
+			fmt.Fprintf(w, " ⚡ %s\n", line)
 		}
 		fmt.Fprintln(w)
 	}

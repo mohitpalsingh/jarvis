@@ -15,13 +15,14 @@ import (
 )
 
 type App struct {
-	Cfg      *config.Config
-	Sched    *engine.Scheduler
-	Store    *store.Store
-	Brain    *brain.Brain
-	Pipeline *sync.Pipeline
-	Mail     sync.MailClient
-	Now      func() time.Time
+	Cfg        *config.Config
+	Sched      *engine.Scheduler
+	Store      *store.Store
+	Brain      *brain.Brain
+	Pipeline   *sync.Pipeline
+	PrepEvents *store.PrepEventLog
+	Mail       sync.MailClient
+	Now        func() time.Time
 }
 
 func New(cfg *config.Config) (*App, error) {
@@ -31,12 +32,13 @@ func New(cfg *config.Config) (*App, error) {
 		return nil, fmt.Errorf("open store: %w", err)
 	}
 	a := &App{
-		Cfg:      cfg,
-		Sched:    sched,
-		Store:    st,
-		Brain:    brain.New(cfg.DataDir, st, sched),
-		Pipeline: sync.NewPipeline(cfg.DataDir),
-		Now:      time.Now,
+		Cfg:        cfg,
+		Sched:      sched,
+		Store:      st,
+		Brain:      brain.New(cfg.DataDir, st, sched),
+		Pipeline:   sync.NewPipeline(cfg.DataDir),
+		PrepEvents: store.NewPrepEventLog(cfg.DataDir),
+		Now:        time.Now,
 	}
 	if cfg.HasGmail() {
 		a.Mail = &sync.GmailClient{Host: cfg.GmailHost, User: cfg.GmailUser, Password: cfg.GmailAppPassword}
@@ -106,6 +108,7 @@ func (a *App) Briefing(w io.Writer) {
 		Now:      a.Now(),
 		Greeting: a.greeting(),
 		Streaks:  a.streaks(),
+		Forecast: a.UpcomingForecastSummaries(),
 	}
 	if apps, err := a.Pipeline.Load(); err == nil && len(apps) > 0 {
 		fs := a.Pipeline.Funnel(a.Now())
