@@ -19,6 +19,7 @@ const banner = `
 `
 
 func REPL(a *app.App, in io.Reader, out io.Writer) error {
+	defer a.FileLock.Release()
 	fmt.Fprint(out, banner)
 	a.Briefing(out)
 	fmt.Fprintln(out)
@@ -42,6 +43,7 @@ func REPL(a *app.App, in io.Reader, out io.Writer) error {
 }
 
 func OneShot(a *app.App, phrase string, out io.Writer, in io.Reader) error {
+	defer a.FileLock.Release()
 	router := &intent.Router{App: a}
 	reader := bufio.NewReader(in)
 	switch router.Route(phrase, out, reader) {

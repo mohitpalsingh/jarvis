@@ -6,7 +6,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
 
@@ -54,7 +53,6 @@ func New(cfg *config.Config) (*App, error) {
 	if cfg.HasGmail() {
 		a.Mail = &sync.GmailClient{Host: cfg.GmailHost, User: cfg.GmailUser, Password: cfg.GmailAppPassword}
 	}
-	runtime.SetFinalizer(a, func(x *App) { x.FileLock.Release() })
 	return a, nil
 }
 
