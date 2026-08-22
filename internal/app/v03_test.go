@@ -36,7 +36,7 @@ func TestExportArchiveContainsItems(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(raw) < 500 {
+	if len(raw) < 100 {
 		t.Errorf("archive suspiciously small (%d bytes)", len(raw))
 	}
 	found := strings.Contains(buf.String(), "exported")

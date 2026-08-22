@@ -12,13 +12,13 @@ import (
 )
 
 func (a *App) Ask(question string, w io.Writer) error {
+	if strings.TrimSpace(question) == "" {
+		return fmt.Errorf("empty question")
+	}
 	if !a.Cfg.HasAI() {
 		fmt.Fprintln(w, "ai plugin not configured — add JARVIS_AI_BASE_URL, JARVIS_AI_MODEL (and optionally")
 		fmt.Fprintln(w, "JARVIS_AI_API_KEY) to .env. Any OpenAI-compatible endpoint works, including local Ollama.")
 		return nil
-	}
-	if strings.TrimSpace(question) == "" {
-		return fmt.Errorf("empty question")
 	}
 
 	var contextBuf bytes.Buffer
