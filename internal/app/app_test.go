@@ -208,7 +208,7 @@ func TestReviewInteractiveSession(t *testing.T) {
 	a.Add(`redo dsa "LC 421 Maximum XOR" 25m`, &buf)
 	item := a.Store.FindByTitle("LC 421")[0]
 
-	input := bufio.NewReader(strings.NewReader("n\n3\n"))
+	input := bufio.NewReader(strings.NewReader("n\n3\ny\n"))
 	buf.Reset()
 	if err := a.Review(&buf, input); err != nil {
 		t.Fatal(err)

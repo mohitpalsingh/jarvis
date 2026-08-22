@@ -6,6 +6,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 
 	"jarvis/internal/engine"
 	"jarvis/internal/store"
@@ -27,7 +28,12 @@ func (a *App) Review(w io.Writer, input *bufio.Reader) error {
 	}
 	fmt.Fprintf(w, "review session · %d items · grades: 1 fail / 2 hard / 3 pass / 4 easy\n\n", len(due))
 	for idx, item := range due {
-		fmt.Fprintf(w, "[%d/%d] %s [%s]\n", idx+1, len(due), item.Title, item.Domain)
+		shownAt := a.Now()
+		fmt.Fprintf(w, "[%d/%d] %s [%s]", idx+1, len(due), item.Title, item.Domain)
+		if item.Type == engine.TypeRedo && item.EstMinutes > 0 {
+			fmt.Fprintf(w, " · est %dm — produce it from a blank file", item.EstMinutes)
+		}
+		fmt.Fprintln(w)
 		if item.Body != "" {
 			fmt.Fprintf(w, "%s\n", indent(item.Body))
 		}
@@ -43,6 +49,10 @@ func (a *App) Review(w io.Writer, input *bufio.Reader) error {
 			fmt.Fprintf(w, "skipped (%v)\n", err)
 			continue
 		}
+		if g >= engine.GradeGood && !a.confirmRedoEffort(item, shownAt, w, input) {
+			fmt.Fprintln(w, "downgraded to hard")
+			g = engine.GradeHard
+		}
 		if err := a.applyGrade(item, g, w); err != nil {
 			return err
 		}
@@ -55,6 +65,21 @@ func (a *App) Review(w io.Writer, input *bufio.Reader) error {
 func readLine(r *bufio.Reader) string {
 	line, _ := r.ReadString('\n')
 	return strings.TrimSpace(line)
+}
+
+// confirmRedoEffort guards against inflated redo grades: passing a timed
+// blank-file drill in less than 60% of its estimate requires confirmation.
+func (a *App) confirmRedoEffort(item *engine.Item, shownAt time.Time, w io.Writer, input *bufio.Reader) bool {
+	if item.Type != engine.TypeRedo || item.EstMinutes <= 0 {
+		return true
+	}
+	spent := a.Now().Sub(shownAt)
+	if spent >= time.Duration(item.EstMinutes)*time.Minute*6/10 {
+		return true
+	}
+	fmt.Fprintf(w, " only %s spent (est %dm) — confirm pass? [y/N] ", spent.Round(time.Second), item.EstMinutes)
+	answer := strings.ToLower(readLine(input))
+	return strings.HasPrefix(answer, "y")
 }
 
 func indent(s string) string {

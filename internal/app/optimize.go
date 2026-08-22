@@ -16,11 +16,11 @@ import (
 )
 
 type weightsFile struct {
-	Weights  []float64 `json:"weights"`
-	Scored   int       `json:"scored_points"`
-	Initial  float64   `json:"initial_loss"`
-	Final    float64   `json:"final_loss"`
-	Trained  time.Time `json:"trained_at"`
+	Weights []float64 `json:"weights"`
+	Scored  int       `json:"scored_points"`
+	Initial float64   `json:"initial_loss"`
+	Final   float64   `json:"final_loss"`
+	Trained time.Time `json:"trained_at"`
 }
 
 func (a *App) weightsPath() string {
