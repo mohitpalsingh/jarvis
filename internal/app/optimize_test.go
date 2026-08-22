@@ -54,6 +54,7 @@ func TestOptimizePersistsAndLoads(t *testing.T) {
 		if _, err := os.ReadFile(filepath.Join(a.Cfg.DataDir, "state", "fsrs-weights.json")); err != nil {
 			t.Fatal(err)
 		}
+		a.FileLock.Release()
 		a2, err := New(a.Cfg)
 		if err != nil {
 			t.Fatal(err)
