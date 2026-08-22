@@ -100,6 +100,16 @@ data/
 
 See ROADMAP.md for the v0.3 horizon.
 
+## v0.3 additions
+
+- `ask "..."` — AI plugin over any OpenAI-compatible endpoint; your briefing + related notes are the context. Unconfigured = pure CLI.
+- `optimize` — fits all 17 FSRS weights to YOUR grading history (replay + gradient descent, hard guardrails, persists to state/fsrs-weights.json)
+- Redo effort guard — sub-60%-estimate passes need confirmation or auto-downgrade
+- Weekly report now includes an empirical retention curve; `scoreboard` aggregates recall/streaks/milestones/funnel
+- `export <file.tar.gz>` — full data snapshot
+
+See ROADMAP.md for the v0.4 horizon.
+
 ## Development
 
 ```bash
