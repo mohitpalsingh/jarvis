@@ -1,6 +1,7 @@
 package store
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,30 +34,48 @@ func (l *PrepEventLog) ReadAll() ([]PrepEvent, error) {
 }
 
 func (l *PrepEventLog) Rewrite(events []PrepEvent) error {
-	if err := os.Remove(l.path); err != nil && !os.IsNotExist(err) {
-		return err
-	}
+	var b strings.Builder
 	for _, e := range events {
-		if err := NewLogAt(l.path).Append(e); err != nil {
+		line, err := json.Marshal(e)
+		if err != nil {
 			return err
 		}
+		b.Write(line)
+		b.WriteByte('\n')
 	}
-	return nil
+	if err := os.MkdirAll(filepath.Dir(l.path), 0o755); err != nil {
+		return err
+	}
+	tmp := l.path + ".tmp"
+	if err := os.WriteFile(tmp, []byte(b.String()), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, l.path)
 }
 
+// FindByName resolves in two passes: exact name, then ID prefix, then
+// substring — so an exact match never loses to an earlier substring.
 func (l *PrepEventLog) FindByName(name string) (*PrepEvent, error) {
 	events, err := l.ReadAll()
 	if err != nil {
 		return nil, err
 	}
 	q := strings.ToLower(strings.TrimSpace(name))
+	var substring *PrepEvent
 	for i := range events {
 		if events[i].Done {
 			continue
 		}
-		if strings.EqualFold(events[i].Name, name) || strings.Contains(strings.ToLower(events[i].Name), q) {
+		if strings.EqualFold(events[i].Name, name) {
 			return &events[i], nil
 		}
+		if substring == nil && strings.HasPrefix(events[i].ID, q) {
+			substring = &events[i]
+			continue
+		}
+		if substring == nil && strings.Contains(strings.ToLower(events[i].Name), q) {
+			substring = &events[i]
+		}
 	}
-	return nil, nil
+	return substring, nil
 }

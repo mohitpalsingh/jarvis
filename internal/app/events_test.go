@@ -121,7 +121,7 @@ func TestCramSessionGradesWorstFirst(t *testing.T) {
 
 	input := strings.NewReader("3\n3\n")
 	var buf bytes.Buffer
-	if err := a.Cram("amazon", &buf, func() string { return readFrom(input) }); err != nil {
+	if err := a.Cram("amazon", &buf, func() (string, bool) { return readFrom(input) }); err != nil {
 		t.Fatal(err)
 	}
 	out := buf.String()
@@ -161,7 +161,7 @@ func TestBriefingShowsForecastLine(t *testing.T) {
 	}
 }
 
-func readFrom(r *strings.Reader) string {
+func readFrom(r *strings.Reader) (string, bool) {
 	var sb strings.Builder
 	buf := make([]byte, 1)
 	for {
@@ -169,12 +169,11 @@ func readFrom(r *strings.Reader) string {
 		if n > 0 {
 			sb.WriteByte(buf[0])
 			if buf[0] == '\n' {
-				break
+				return strings.TrimSpace(sb.String()), true
 			}
 		}
 		if err != nil {
-			break
+			return "", false
 		}
 	}
-	return strings.TrimSpace(sb.String())
 }

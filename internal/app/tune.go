@@ -15,24 +15,6 @@ func (a *App) tuningPath() string {
 	return filepath.Join(a.Cfg.DataDir, "state", "tuning.json")
 }
 
-func (a *App) effectiveRetention() map[string]float64 {
-	out := map[string]float64{}
-	for d, r := range a.Cfg.Retention {
-		out[d] = r
-	}
-	raw, err := os.ReadFile(a.tuningPath())
-	if err != nil {
-		return out
-	}
-	var overrides map[string]float64
-	if err := json.Unmarshal(raw, &overrides); err == nil {
-		for d, r := range overrides {
-			out[d] = r
-		}
-	}
-	return out
-}
-
 func (a *App) Tune(apply bool, w io.Writer) error {
 	log := store.NewLog(a.Cfg.DataDir, "review-log.jsonl")
 	entries, err := log.ReadReviews()
@@ -40,7 +22,8 @@ func (a *App) Tune(apply bool, w io.Writer) error {
 		fmt.Fprintln(w, "no review history yet — tune needs graded sessions to work with")
 		return nil
 	}
-	results := tune.Analyze(entries, a.Cfg.Retention)
+	effective := a.effectiveRetention()
+	results := tune.Analyze(entries, effective)
 	if len(results) == 0 {
 		fmt.Fprintln(w, "no srs reviews logged yet")
 		return nil

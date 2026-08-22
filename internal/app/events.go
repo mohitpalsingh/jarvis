@@ -30,9 +30,13 @@ func (a *App) EventAdd(spec string, w io.Writer) error {
 	var domains []string
 	for _, d := range rest[1:] {
 		for _, part := range strings.Split(strings.ToLower(d), ",") {
-			if domainNames[part] {
-				domains = append(domains, part)
+			if part == "" {
+				continue
 			}
+			if !domainNames[part] {
+				return fmt.Errorf("unknown domain %q — use hunt|math|dsa|work|research", part)
+			}
+			domains = append(domains, part)
 		}
 	}
 	ev := store.PrepEvent{
@@ -165,7 +169,7 @@ func containsFold(list []string, s string) bool {
 	return false
 }
 
-func (a *App) Cram(name string, w io.Writer, readLine func() string) error {
+func (a *App) Cram(name string, w io.Writer, readLine func() (string, bool)) error {
 	ev, err := a.PrepEvents.FindByName(name)
 	if err != nil {
 		return err
@@ -182,6 +186,7 @@ func (a *App) Cram(name string, w io.Writer, readLine func() string) error {
 	fmt.Fprintf(w, "CRAM for '%s' (%s, %dd out) · %d items decaying below %.0f%%\ngrades: 1 fail / 2 hard / 3 pass / 4 easy\n\n",
 		ev.Name, ev.Date.Format("Mon Jan 2"), days, len(entries), cramThreshold*100)
 
+	graded := 0
 	for idx, fe := range entries {
 		item := fe.Item
 		fmt.Fprintf(w, "[%d/%d] %s [%s] · predicted %.0f%% at event\n", idx+1, len(entries), item.Title, item.Domain, fe.Retrievability*100)
@@ -189,7 +194,12 @@ func (a *App) Cram(name string, w io.Writer, readLine func() string) error {
 			fmt.Fprintf(w, "%s\n", indent(item.Body))
 		}
 		fmt.Fprint(w, "grade: ")
-		g, err := parseGrade(readLine())
+		line, ok := readLine()
+		if !ok {
+			fmt.Fprintf(w, "\ninput closed — stopping session (%d/%d graded)\n", graded, len(entries))
+			return nil
+		}
+		g, err := parseGrade(line)
 		if err != nil {
 			fmt.Fprintf(w, "skipped\n")
 			continue
@@ -197,8 +207,9 @@ func (a *App) Cram(name string, w io.Writer, readLine func() string) error {
 		if err := a.applyGrade(item, g, w); err != nil {
 			return err
 		}
+		graded++
 	}
-	a.journalSection("cram", fmt.Sprintf("%s: %d items drilled", ev.Name, len(entries)))
+	a.journalSection("cram", fmt.Sprintf("%s: %d items drilled", ev.Name, graded))
 	return nil
 }
 

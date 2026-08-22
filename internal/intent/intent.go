@@ -112,7 +112,13 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 			if err := a.EventList(w); err != nil {
 				fmt.Fprintf(w, "cram: %v\n", err)
 			}
-		} else if err := a.Cram(topic, w, func() string { return readLine(stdin) }); err != nil {
+		} else if err := a.Cram(topic, w, func() (string, bool) {
+			cramLine, cramErr := stdin.ReadString('\n')
+			if cramErr != nil && cramLine == "" {
+				return "", false
+			}
+			return strings.TrimSpace(cramLine), true
+		}); err != nil {
 			fmt.Fprintf(w, "cram: %v\n", err)
 		}
 	case matches(lower, "week", "weekly", "report", "weekly report"):
@@ -126,10 +132,12 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 	case matches(lower, "doctor", "checkup"):
 		a.Doctor(w)
 	case hasPrefix(lower, "tune"):
-		if err := a.Tune(strings.Contains(lower, "apply"), w); err != nil {
+		fields := strings.Fields(lower)
+		apply := len(fields) > 1 && fields[1] == "apply"
+		if err := a.Tune(apply, w); err != nil {
 			fmt.Fprintf(w, "tune: %v\n", err)
 		}
-	case hasPrefix(lower, "cal import"):
+	case hasPrefix(lower, "cal import") || hasPrefix(lower, "calendar import"):
 		if err := a.CalImport(stripFirst(stripFirst(line)), w); err != nil {
 			fmt.Fprintf(w, "cal: %v\n", err)
 		}

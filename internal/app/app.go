@@ -56,6 +56,8 @@ func New(cfg *config.Config) (*App, error) {
 	return a, nil
 }
 
+// effectiveRetention: .env defaults overlaid with tuning.json overrides,
+// clamped once here so every consumer sees sane values.
 func effectiveRetention(cfg *config.Config) map[string]float64 {
 	out := map[string]float64{}
 	for d, r := range cfg.Retention {
@@ -74,6 +76,10 @@ func effectiveRetention(cfg *config.Config) map[string]float64 {
 		}
 	}
 	return out
+}
+
+func (a *App) effectiveRetention() map[string]float64 {
+	return effectiveRetention(a.Cfg)
 }
 
 func (a *App) greeting() string {

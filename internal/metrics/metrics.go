@@ -96,7 +96,7 @@ func (c *Codeforces) Collect(ctx context.Context) ([]Snapshot, error) {
 		base = "https://codeforces.com/api"
 	}
 	var resp cfResponse
-	url := fmt.Sprintf("%s/user.info?handles=%s", base, c.Handle)
+	url := fmt.Sprintf("%s/user.info?handles=%s", base, neturl.QueryEscape(c.Handle))
 	if err := getJSON(ctx, url, nil, &resp); err != nil {
 		return nil, err
 	}
@@ -169,12 +169,18 @@ func (l *LeetCode) Collect(ctx context.Context) ([]Snapshot, error) {
 	if base == "" {
 		base = "https://leetcode.com/graphql"
 	}
-	query := `{"query":"query userProfile($username:String!){matchedUser(username:$username){submitStats:{acSubmissionNum{difficulty count}}}}","variables":{"username":"` + l.User + `"}}`
+	queryBody, err := json.Marshal(map[string]any{
+		"query":     "query userProfile($username:String!){matchedUser(username:$username){submitStats:{acSubmissionNum{difficulty count}}}}",
+		"variables": map[string]string{"username": l.User},
+	})
+	if err != nil {
+		return nil, err
+	}
 	headers := map[string]string{"Content-Type": "application/json"}
 	if l.Session != "" {
 		headers["Cookie"] = "LEETCODE_SESSION=" + l.Session
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base, strings.NewReader(query))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base, strings.NewReader(string(queryBody)))
 	if err != nil {
 		return nil, err
 	}

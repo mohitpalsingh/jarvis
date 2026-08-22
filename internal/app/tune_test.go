@@ -63,6 +63,7 @@ func TestTuningOverridesTakeEffectOnNewApp(t *testing.T) {
 	os.MkdirAll(a.Cfg.DataDir+"/state", 0o755)
 	os.WriteFile(a.Cfg.DataDir+"/state/tuning.json", []byte(`{"math": 0.95}`), 0o644)
 
+	a.FileLock.Release()
 	fresh, err := New(a.Cfg)
 	if err != nil {
 		t.Fatal(err)

@@ -45,7 +45,7 @@ func TestParseICS(t *testing.T) {
 		t.Errorf("unicode mangled: %q", first.Summary)
 	}
 	second := events[1]
-	wantDate := time.Date(2026, 10, 31, 0, 0, 0, 0, time.UTC)
+	wantDate := time.Date(2026, 10, 31, 0, 0, 0, 0, time.Local)
 	if !second.Start.Equal(wantDate) {
 		t.Errorf("date-only start = %v, want %v", second.Start, wantDate)
 	}
