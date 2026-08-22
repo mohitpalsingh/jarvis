@@ -18,6 +18,7 @@ type Store struct {
 	items map[string]*engine.Item
 	files map[string]string
 	sched *engine.Scheduler
+	bad   []BadFile
 }
 
 func Open(root string, sched *engine.Scheduler) (*Store, error) {
@@ -61,6 +62,7 @@ func (s *Store) loadAll() error {
 			path := filepath.Join(domainDir, f.Name())
 			item, err := LoadItem(path)
 			if err != nil {
+				s.bad = append(s.bad, BadFile{Path: path, Err: err})
 				fmt.Fprintf(os.Stderr, "jarvis: skipping unreadable item %s (%v)\n", path, err)
 				continue
 			}
@@ -247,6 +249,20 @@ func (s *Store) ByDomain(domain string) []*engine.Item {
 		}
 	}
 	return out
+}
+
+// BadFiles returns the item files that failed to parse during Open.
+func (s *Store) BadFiles() []BadFile { return s.bad }
+
+// ForgetBad drops a quarantined/repaired path from the bad-file list.
+func (s *Store) ForgetBad(path string) {
+	out := s.bad[:0]
+	for _, b := range s.bad {
+		if b.Path != path {
+			out = append(out, b)
+		}
+	}
+	s.bad = out
 }
 
 const maxFuzzyMatches = 5

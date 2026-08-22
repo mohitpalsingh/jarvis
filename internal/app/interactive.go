@@ -318,6 +318,8 @@ func (a *App) Help(w io.Writer) {
   week                       weekly report
   stats                      local counts + retention overview
   doctor                     config + data health check
+  doctor deep [--fix]        durability audit: schema/JSONL/references/
+                             weights sanity; --fix quarantines + repairs
   help                       this message
   exit                       quit
 `)

@@ -140,7 +140,20 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 			fmt.Fprintf(w, "metrics: %v\n", err)
 		}
 	case matches(lower, "doctor", "checkup"):
-		a.Doctor(w)
+		deep, fix := false, false
+		for _, f := range strings.Fields(lower)[1:] {
+			switch f {
+			case "deep", "--deep":
+				deep = true
+			case "fix", "--fix":
+				fix = true
+			}
+		}
+		if deep || fix {
+			a.DoctorDeep(w, fix)
+		} else {
+			a.Doctor(w)
+		}
 	case hasPrefix(lower, "optimize"):
 		if err := a.Optimize(w); err != nil {
 			fmt.Fprintf(w, "optimize: %v\n", err)
