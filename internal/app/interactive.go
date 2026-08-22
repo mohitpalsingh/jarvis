@@ -315,6 +315,7 @@ func (a *App) Help(w io.Writer) {
   cal [file.ics]             calendar events; cal import <n> <path> [domain]
   metrics                    codeforces / github / leetcode stats
   tune [apply]               retention analysis; apply persists overrides
+  optimize [domain]          fit FSRS weights (EM loop); scope to one domain
   week                       weekly report
   stats                      local counts + retention overview
   doctor                     config + data health check

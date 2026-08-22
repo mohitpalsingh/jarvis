@@ -151,9 +151,10 @@ const decay = -0.5
 func factor() float64 { return math.Pow(0.9, 1/decay) - 1 }
 
 type Scheduler struct {
-	retention map[string]float64
-	params    map[string]*fsrs.Parameters
-	weights   *fsrs.Weights
+	retention     map[string]float64
+	params        map[string]*fsrs.Parameters
+	weights       *fsrs.Weights
+	domainWeights map[string]fsrs.Weights
 }
 
 func NewScheduler(retention map[string]float64) *Scheduler {
@@ -164,11 +165,28 @@ func NewScheduler(retention map[string]float64) *Scheduler {
 	return s
 }
 
-// SetWeights overrides the default FSRS weights (from the optimizer) and
-// invalidates cached per-domain parameters.
+// SetWeights overrides the default FSRS weights globally (from the optimizer)
+// and invalidates cached per-domain parameters.
 func (s *Scheduler) SetWeights(w fsrs.Weights) {
 	s.weights = &w
 	s.params = map[string]*fsrs.Parameters{}
+}
+
+// SetDomainWeights pins fitted weights for one domain only; it wins over both
+// defaults and the global fit for that domain's items (math vs dsa genuinely
+// have different memory profiles). Invalidates that domain's cached params.
+func (s *Scheduler) SetDomainWeights(domain string, w fsrs.Weights) {
+	if s.domainWeights == nil {
+		s.domainWeights = map[string]fsrs.Weights{}
+	}
+	s.domainWeights[domain] = w
+	delete(s.params, domain)
+}
+
+// DomainWeights reports whether domain-specific weights are active.
+func (s *Scheduler) DomainWeights(domain string) (fsrs.Weights, bool) {
+	w, ok := s.domainWeights[domain]
+	return w, ok
 }
 
 func (s *Scheduler) HasCustomWeights() bool { return s.weights != nil }
@@ -188,7 +206,14 @@ func (s *Scheduler) paramsFor(domain string) *fsrs.Parameters {
 	if r, ok := s.retention[domain]; ok && r > 0.5 && r < 1.0 {
 		p.RequestRetention = r
 	}
-	if s.weights != nil {
+	switch {
+	case s.domainWeights != nil:
+		if w, ok := s.domainWeights[domain]; ok {
+			p.W = w
+		} else if s.weights != nil {
+			p.W = *s.weights
+		}
+	case s.weights != nil:
 		p.W = *s.weights
 	}
 	s.params[domain] = &p

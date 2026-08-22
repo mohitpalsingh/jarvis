@@ -155,7 +155,12 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 			a.Doctor(w)
 		}
 	case hasPrefix(lower, "optimize"):
-		if err := a.Optimize(w); err != nil {
+		fields := strings.Fields(lower)
+		domain := ""
+		if len(fields) > 1 {
+			domain = fields[1]
+		}
+		if err := a.Optimize(w, domain); err != nil {
 			fmt.Fprintf(w, "optimize: %v\n", err)
 		}
 	case hasPrefix(lower, "export"):

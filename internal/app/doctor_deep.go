@@ -221,48 +221,83 @@ func (a *App) auditReferences(w io.Writer, known map[string]bool) {
 }
 
 // weightsSanity re-scores saved FSRS weights against the full review history.
-// Fitted weights that no longer beat defaults get flagged loudly.
+// Fitted weights that no longer beat defaults get flagged loudly. Covers the
+// global fit plus every per-domain fit file in state/.
 func (a *App) weightsSanity(w io.Writer) {
-	raw, err := os.ReadFile(a.weightsPath())
+	any := false
+	if _, err := os.Stat(a.weightsPath()); err == nil {
+		any = true
+		a.weightsSanityFor(w, "", a.historyForOptimize())
+	}
+	domainFits, _ := filepath.Glob(filepath.Join(a.Cfg.DataDir, "state", "fsrs-weights-*.json"))
+	for _, path := range domainFits {
+		base := filepath.Base(path)
+		domain := strings.TrimSuffix(strings.TrimPrefix(base, "fsrs-weights-"), ".json")
+		hist := a.historyForOptimizeDomain(domain)
+		if len(hist) == 0 {
+			fmt.Fprintf(w, " ⚠ weights[%s]: fit exists but no %s-domain history to check against\n", domain, domain)
+			continue
+		}
+		any = true
+		a.weightsSanityFor(w, domain, hist)
+	}
+	if !any {
+		fmt.Fprintf(w, " ✔ weights: defaults in use (no fitted weights files)\n")
+	}
+}
+
+func (a *App) weightsSanityFor(w io.Writer, domain string, items []optimize.ItemReviews) {
+	label := "weights"
+	path := a.weightsPath()
+	if domain != "" {
+		label = fmt.Sprintf("weights[%s]", domain)
+		path = a.weightsPathFor(domain)
+	}
+	raw, err := os.ReadFile(path)
 	if err != nil {
-		fmt.Fprintf(w, " ✔ weights: defaults in use (no fitted weights file)\n")
 		return
 	}
 	var wf weightsFile
 	if json.Unmarshal(raw, &wf) != nil || len(wf.Weights) != 17 {
-		fmt.Fprintf(w, " ✗ weights: state/fsrs-weights.json is corrupt — ignored at load; delete or re-run optimize\n")
+		fmt.Fprintf(w, " ✗ %s: %s is corrupt — ignored at load; delete or re-run optimize\n", label, filepath.Base(path))
 		return
 	}
-	items := a.historyForOptimize()
 	if len(items) == 0 {
-		fmt.Fprintf(w, " ⚠ weights: fitted weights exist but no SRS history to sanity-check against\n")
+		fmt.Fprintf(w, " ⚠ %s: fitted weights exist but no SRS history to sanity-check against\n", label)
 		return
 	}
 	var w17 fsrs.Weights
 	copy(w17[:], wf.Weights)
 	retention := a.effectiveRetention()["math"]
+	if r, ok := a.effectiveRetention()[domain]; domain != "" && ok && r > 0 {
+		retention = r
+	}
 	if retention == 0 {
 		retention = 0.9
 	}
 	savedLoss, n := optimize.Loss(items, w17, retention)
 	defLoss, _ := optimize.Loss(items, fsrs.DefaultWeights(), retention)
 	if n < optimize.MinPoints {
-		fmt.Fprintf(w, " ⚠ weights: fitted %.4f on %d points — below the %d-point confidence floor, treat as provisional\n",
-			savedLoss, n, optimize.MinPoints)
+		fmt.Fprintf(w, " ⚠ %s: fitted %.4f on %d points — below the %d-point confidence floor, treat as provisional\n",
+			label, savedLoss, n, optimize.MinPoints)
 		return
 	}
 	if math.IsNaN(savedLoss) || math.IsNaN(defLoss) || savedLoss > defLoss {
-		fmt.Fprintf(w, " ✗ weights: fitted weights score WORSE than defaults now (%.4f vs %.4f on %d points)\n", savedLoss, defLoss, n)
-		fmt.Fprintf(w, "   fix: delete state/fsrs-weights.json or re-run 'optimize'\n")
+		fmt.Fprintf(w, " ✗ %s: fitted weights score WORSE than defaults now (%.4f vs %.4f on %d points)\n", label, savedLoss, defLoss, n)
+		fmt.Fprintf(w, "   fix: delete %s or re-run 'optimize'\n", strings.TrimPrefix(path, a.Cfg.DataDir+"/"))
 		return
 	}
 	gain := (1 - savedLoss/defLoss) * 100
-	fmt.Fprintf(w, " ✔ weights: fitted weights beat defaults by %.1f%% (%.4f vs %.4f on %d points)\n", gain, savedLoss, defLoss, n)
+	fmt.Fprintf(w, " ✔ %s: fitted weights beat defaults by %.1f%% (%.4f vs %.4f on %d points)\n", label, gain, savedLoss, defLoss, n)
 }
 
 // historyForOptimize groups the review log into per-item chronological chains,
-// mirroring what Optimize consumes.
+// mirroring what Optimize consumes. Empty domain = all domains pooled.
 func (a *App) historyForOptimize() []optimize.ItemReviews {
+	return a.historyForOptimizeDomain("")
+}
+
+func (a *App) historyForOptimizeDomain(domain string) []optimize.ItemReviews {
 	entries, err := store.NewLog(a.Cfg.DataDir, "review-log.jsonl").ReadReviews()
 	if err != nil {
 		return nil
@@ -272,6 +307,9 @@ func (a *App) historyForOptimize() []optimize.ItemReviews {
 	var order []string
 	for _, e := range entries {
 		if !e.ItemType.IsSRS() {
+			continue
+		}
+		if domain != "" && e.Domain != domain {
 			continue
 		}
 		if _, seen := byItem[e.ItemID]; !seen {

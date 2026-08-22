@@ -25,30 +25,57 @@ type weightsFile struct {
 }
 
 func (a *App) weightsPath() string {
-	return filepath.Join(a.Cfg.DataDir, "state", "fsrs-weights.json")
+	return a.weightsPathFor("")
+}
+
+// weightsPathFor targets the global fit ("") or one domain's fit.
+func (a *App) weightsPathFor(domain string) string {
+	name := "fsrs-weights.json"
+	if domain != "" {
+		name = fmt.Sprintf("fsrs-weights-%s.json", domain)
+	}
+	return filepath.Join(a.Cfg.DataDir, "state", name)
+}
+
+// parseWeightsFile validates raw weights-file bytes; corrupt or out-of-bounds
+// files are rejected wholesale (never partially applied).
+func parseWeightsFile(raw []byte) (fsrs.Weights, bool) {
+	var wf weightsFile
+	if json.Unmarshal(raw, &wf) != nil || len(wf.Weights) != 17 {
+		return fsrs.Weights{}, false
+	}
+	var w fsrs.Weights
+	for i, v := range wf.Weights {
+		if math.IsNaN(v) || math.IsInf(v, 0) || v < optimize.WeightBounds[i][0] || v > optimize.WeightBounds[i][1] {
+			return fsrs.Weights{}, false
+		}
+		w[i] = v
+	}
+	return w, true
 }
 
 func (a *App) loadWeights() {
-	raw, err := os.ReadFile(a.weightsPath())
-	if err != nil {
-		return
-	}
-	var wf weightsFile
-	if json.Unmarshal(raw, &wf) != nil || len(wf.Weights) != 17 {
-		return
-	}
-	for i, v := range wf.Weights {
-		if math.IsNaN(v) || math.IsInf(v, 0) || v < optimize.WeightBounds[i][0] || v > optimize.WeightBounds[i][1] {
-			fmt.Fprintf(os.Stderr, "jarvis: ignoring corrupt fsrs-weights.json (w[%d]=%v out of range)\n", i, v)
-			return
+	if raw, err := os.ReadFile(a.weightsPath()); err == nil {
+		if w, ok := parseWeightsFile(raw); ok {
+			a.Sched.SetWeights(w)
+		} else {
+			fmt.Fprintf(os.Stderr, "jarvis: ignoring corrupt fsrs-weights.json (out of range or malformed)\n")
 		}
 	}
-	var w fsrs.Weights
-	copy(w[:], wf.Weights)
-	a.Sched.SetWeights(w)
+	for domain := range a.Cfg.Retention {
+		raw, err := os.ReadFile(a.weightsPathFor(domain))
+		if err != nil {
+			continue
+		}
+		if w, ok := parseWeightsFile(raw); ok {
+			a.Sched.SetDomainWeights(domain, w)
+		} else {
+			fmt.Fprintf(os.Stderr, "jarvis: ignoring corrupt fsrs-weights-%s.json\n", domain)
+		}
+	}
 }
 
-func (a *App) Optimize(w io.Writer) error {
+func (a *App) Optimize(w io.Writer, domain string) error {
 	log := store.NewLog(a.Cfg.DataDir, "review-log.jsonl")
 	entries, err := log.ReadReviews()
 	if err != nil {
@@ -65,6 +92,9 @@ func (a *App) Optimize(w io.Writer) error {
 		if !e.ItemType.IsSRS() {
 			continue
 		}
+		if domain != "" && e.Domain != domain {
+			continue
+		}
 		byItem[e.ItemID] = append(byItem[e.ItemID], optimize.ReviewStep{At: e.At, Grade: e.Grade})
 	}
 	items := make([]optimize.ItemReviews, 0, len(byItem))
@@ -73,11 +103,21 @@ func (a *App) Optimize(w io.Writer) error {
 	}
 
 	retention := a.effectiveRetention()["math"]
+	if domain != "" {
+		if r, ok := a.effectiveRetention()[domain]; ok && r > 0 {
+			retention = r
+		}
+	}
 	if retention == 0 {
 		retention = 0.9
 	}
-	fmt.Fprintf(w, "optimizing FSRS weights over %d items · grading outcomes from your history (retention target %.2f governs future scheduling)\n", len(items), retention)
-	fmt.Fprintln(w, "this runs ~30 gradient iterations locally; nothing is sent anywhere")
+	scope := "all domains pooled"
+	if domain != "" {
+		scope = fmt.Sprintf("domain %s only", domain)
+	}
+	fmt.Fprintf(w, "optimizing FSRS weights over %d items · %s · retention target %.2f governs future scheduling\n",
+		len(items), scope, retention)
+	fmt.Fprintln(w, "this runs an expectation-maximization loop locally; nothing is sent anywhere")
 
 	res, err := optimize.Optimize(items, retention, nil)
 	if err != nil {
@@ -86,11 +126,11 @@ func (a *App) Optimize(w io.Writer) error {
 		return nil
 	}
 	improved := (1 - res.FinalLoss/res.InitialLoss) * 100
-	fmt.Fprintf(w, "initial loss %.4f → final %.4f (%.1f%% better, %d iterations, %d scored reviews)\n",
-		res.InitialLoss, res.FinalLoss, improved, res.Iterations, res.ScoredPoints)
+	fmt.Fprintf(w, "initial loss %.4f → final %.4f (%.1f%% better, %d iterations over %d EM rounds, %d scored reviews)\n",
+		res.InitialLoss, res.FinalLoss, improved, res.Iterations, res.Rounds, res.ScoredPoints)
 
 	if res.FinalLoss > res.InitialLoss*optimize.MinImprovement {
-		fmt.Fprintln(w, "improvement below threshold — keeping default weights")
+		fmt.Fprintln(w, "improvement below threshold — keeping current weights")
 		return nil
 	}
 
@@ -102,14 +142,19 @@ func (a *App) Optimize(w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	tmp := a.weightsPath() + ".tmp"
+	path := a.weightsPathFor(domain)
+	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, b, 0o644); err != nil {
 		return err
 	}
-	if err := os.Rename(tmp, a.weightsPath()); err != nil {
+	if err := os.Rename(tmp, path); err != nil {
 		return err
 	}
-	fmt.Fprintln(w, "saved to state/fsrs-weights.json — active from your next jarvis session")
-	a.journalSection("optimize", fmt.Sprintf("loss %.4f→%.4f on %d points", res.InitialLoss, res.FinalLoss, res.ScoredPoints))
+	target := "state/fsrs-weights.json"
+	if domain != "" {
+		target = fmt.Sprintf("%s (applies only to %s items)", filepath.Base(path), domain)
+	}
+	fmt.Fprintf(w, "saved to %s — active from your next jarvis session\n", target)
+	a.journalSection("optimize", fmt.Sprintf("%s: loss %.4f→%.4f on %d points", scope, res.InitialLoss, res.FinalLoss, res.ScoredPoints))
 	return nil
 }
