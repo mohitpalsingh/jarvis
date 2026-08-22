@@ -22,12 +22,8 @@ func (a *App) Export(dest string, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	defer out.Close()
-
 	gz := gzip.NewWriter(out)
-	defer gz.Close()
 	tw := tar.NewWriter(gz)
-	defer tw.Close()
 
 	files := 0
 	err = filepath.WalkDir(a.Cfg.DataDir, func(path string, d fs.DirEntry, err error) error {
@@ -66,6 +62,18 @@ func (a *App) Export(dest string, w io.Writer) error {
 		return nil
 	})
 	if err != nil {
+		out.Close()
+		return err
+	}
+	if err := tw.Close(); err != nil {
+		out.Close()
+		return err
+	}
+	if err := gz.Close(); err != nil {
+		out.Close()
+		return err
+	}
+	if err := out.Close(); err != nil {
 		return err
 	}
 	fmt.Fprintf(w, "exported %d files → %s (%s)\n", files, dest, humanBytes(fileSize(dest)))
