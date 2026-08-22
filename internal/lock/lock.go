@@ -8,7 +8,8 @@ import (
 )
 
 type FileLock struct {
-	f *os.File
+	f    *os.File
+	held bool
 }
 
 func Acquire(dataDir string) (*FileLock, error) {
@@ -25,8 +26,10 @@ func Acquire(dataDir string) (*FileLock, error) {
 		return nil, fmt.Errorf("another jarvis process holds the lock (%s) — close it or remove stale holder", path)
 	}
 	fmt.Fprintf(f, "%d\n", os.Getpid())
-	return &FileLock{f: f}, nil
+	return &FileLock{f: f, held: true}, nil
 }
+
+func (l *FileLock) Held() bool { return l != nil && l.held }
 
 func (l *FileLock) Release() {
 	if l == nil || l.f == nil {
@@ -35,4 +38,5 @@ func (l *FileLock) Release() {
 	syscall.Flock(int(l.f.Fd()), syscall.LOCK_UN)
 	l.f.Close()
 	l.f = nil
+	l.held = false
 }

@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -18,6 +21,14 @@ func storeLogCount(dataDir, name string) int {
 
 func lockAcquire(dataDir string) (*lock.FileLock, error) {
 	return lock.Acquire(dataDir)
+}
+
+func readLockPid(dataDir string) string {
+	raw, err := os.ReadFile(filepath.Join(dataDir, "state", ".lock"))
+	if err != nil {
+		return "?"
+	}
+	return strings.TrimSpace(string(raw))
 }
 
 func (a *App) Metrics(w io.Writer) error {
@@ -95,7 +106,10 @@ func (a *App) Doctor(w io.Writer) {
 	} else {
 		pass("history", "empty (fresh install)")
 	}
-	if l, err := lockAcquire(a.Cfg.DataDir); err == nil {
+	if a.FileLock != nil && a.FileLock.Held() {
+		pid := readLockPid(a.Cfg.DataDir)
+		pass("lock", fmt.Sprintf("held by this process (pid %s)", pid))
+	} else if l, err := lockAcquire(a.Cfg.DataDir); err == nil {
 		l.Release()
 		pass("lock", "writable, no contention")
 	} else {
