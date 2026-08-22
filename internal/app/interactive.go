@@ -262,6 +262,9 @@ func (a *App) Help(w io.Writer) {
   how are we doing today     daily briefing (also: status, today)
   what now                   next best action (also: next)
   review                     graded session over due recall/redo items
+  cram <event>               drill items that decay before an event
+  event add <name> on <date> register a date (interview, deadline)
+  event list | event done    manage events
   add <type> [domain] ...    e.g. add redo dsa "LC 648" 25m
                              sla hunt due mon | milestone research by oct31
   done <title>               complete an sla/cadence/milestone
@@ -273,8 +276,12 @@ func (a *App) Help(w io.Writer) {
   remember <topic>           everything jarvis knows about a topic
   hunt                       application pipeline view
   sync                       pull gmail into pipeline
+  cal [file.ics]             calendar events; cal import <n> <path> [domain]
+  metrics                    codeforces / github / leetcode stats
+  tune [apply]               retention analysis; apply persists overrides
   week                       weekly report
-  stats                      counts + retention overview
+  stats                      local counts + retention overview
+  doctor                     config + data health check
   help                       this message
   exit                       quit
 `)

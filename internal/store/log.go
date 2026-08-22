@@ -99,3 +99,12 @@ func (l *Log) ReadReviews() ([]ReviewEntry, error) {
 func (l *Log) ReadEvents() ([]Event, error) {
 	return readJSONL[Event](l.path)
 }
+
+// Count returns the number of records in the log without decoding payloads.
+func (l *Log) Count() int {
+	entries, err := readJSONL[json.RawMessage](l.path)
+	if err != nil {
+		return -1
+	}
+	return len(entries)
+}

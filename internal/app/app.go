@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"jarvis/internal/brief"
 	"jarvis/internal/config"
 	"jarvis/internal/engine"
+	"jarvis/internal/lock"
 	"jarvis/internal/store"
 	"jarvis/internal/sync"
 )
@@ -25,10 +27,15 @@ type App struct {
 	Pipeline   *sync.Pipeline
 	PrepEvents *store.PrepEventLog
 	Mail       sync.MailClient
+	FileLock   *lock.FileLock
 	Now        func() time.Time
 }
 
 func New(cfg *config.Config) (*App, error) {
+	fileLock, err := lock.Acquire(cfg.DataDir)
+	if err != nil {
+		return nil, err
+	}
 	sched := engine.NewScheduler(effectiveRetention(cfg))
 	st, err := store.Open(cfg.DataDir, sched)
 	if err != nil {
@@ -41,11 +48,13 @@ func New(cfg *config.Config) (*App, error) {
 		Brain:      brain.New(cfg.DataDir, st, sched),
 		Pipeline:   sync.NewPipeline(cfg.DataDir),
 		PrepEvents: store.NewPrepEventLog(cfg.DataDir),
+		FileLock:   fileLock,
 		Now:        time.Now,
 	}
 	if cfg.HasGmail() {
 		a.Mail = &sync.GmailClient{Host: cfg.GmailHost, User: cfg.GmailUser, Password: cfg.GmailAppPassword}
 	}
+	runtime.SetFinalizer(a, func(x *App) { x.FileLock.Release() })
 	return a, nil
 }
 

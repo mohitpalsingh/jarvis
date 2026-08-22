@@ -87,7 +87,7 @@ func (s *Server) dispatch(method string, params json.RawMessage) (any, error) {
 		return map[string]any{
 			"protocolVersion": ProtocolVersion,
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]string{"name": "jarvis", "version": "0.1.0"},
+			"serverInfo":      map[string]string{"name": "jarvis", "version": "0.2.0"},
 		}, nil
 	case "notifications/initialized":
 		return nil, nil
