@@ -239,6 +239,7 @@ func Weekly(w io.Writer, reviews []store.ReviewEntry, now time.Time, snap *engin
 		openDue = len(snap.Queue) + len(snap.Slipped)
 		fmt.Fprintf(w, "\nopen loops: %d overdue slas · %d items due/backlogged\n", openSLA, openDue)
 	}
+	RetentionCurve(w, reviews)
 }
 
 func pct(a, b int) float64 {
