@@ -313,7 +313,27 @@ func (a *App) Grade(idOrTitle string, gradeWord string, w io.Writer) error {
 	if err != nil {
 		return err
 	}
+	a.warnFastRedoGrade(item, g, w)
 	return a.applyGrade(item, g, w)
+}
+
+// warnFastRedoGrade flags suspiciously fast passes on offline grading, where
+// no session timer exists — the timing proxy is the gap since the item was
+// last reviewed/shown.
+func (a *App) warnFastRedoGrade(item *engine.Item, g engine.Grade, w io.Writer) {
+	if !item.IsSRS() || g < engine.GradeGood || item.EstMinutes <= 0 {
+		return
+	}
+	ref := a.Now()
+	if item.LastReview != nil {
+		ref = *item.LastReview
+	}
+	spent := a.Now().Sub(ref)
+	threshold := time.Duration(item.EstMinutes) * time.Minute * 6 / 10
+	if spent < threshold && item.Reps > 0 {
+		fmt.Fprintf(w, "note: only %s since this drill was last shown (est %dm) — grade honestly\n",
+			spent.Round(time.Second), item.EstMinutes)
+	}
 }
 
 func (a *App) applyGrade(item *engine.Item, g engine.Grade, w io.Writer) error {

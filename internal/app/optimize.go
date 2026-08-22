@@ -51,7 +51,10 @@ func (a *App) loadWeights() {
 func (a *App) Optimize(w io.Writer) error {
 	log := store.NewLog(a.Cfg.DataDir, "review-log.jsonl")
 	entries, err := log.ReadReviews()
-	if err != nil || len(entries) == 0 {
+	if err != nil {
+		return fmt.Errorf("reading review log: %w", err)
+	}
+	if len(entries) == 0 {
 		fmt.Fprintln(w, "no review history — grade some sessions first")
 		return nil
 	}
@@ -73,7 +76,7 @@ func (a *App) Optimize(w io.Writer) error {
 	if retention == 0 {
 		retention = 0.9
 	}
-	fmt.Fprintf(w, "optimizing FSRS weights over %d items · target retention %.2f\n", len(items), retention)
+	fmt.Fprintf(w, "optimizing FSRS weights over %d items · grading outcomes from your history (retention target %.2f governs future scheduling)\n", len(items), retention)
 	fmt.Fprintln(w, "this runs ~30 gradient iterations locally; nothing is sent anywhere")
 
 	res, err := optimize.Optimize(items, retention, nil)

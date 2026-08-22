@@ -35,6 +35,12 @@
 - Encrypted sync target (age/git-crypt) for journal + review history
 - Integrity checker: `doctor --deep` verifies frontmatter schema, JSONL parseability, weight-file sanity, cross-file referential integrity
 
+## Known approximations (accepted, revisit triggers)
+
+- Optimizer replay restarts items whose logs begin mid-history as new cards — veteran cards get init-stability predictions for their first logged interval. Revisit when `ReviewEntry` carries pre-review state.
+- Direct `grade` / MCP `jarvis_grade` bypass the redo effort timer (no session clock exists offline); both print an honesty warning instead of blocking.
+- FSRS weight fitting uses finite differences rather than exact gradients — slower per iteration, but correct-by-construction against the real engine.
+
 ## Non-goals
 
 - Cloud service / server component — jarvis stays local-first, file-based, single-user

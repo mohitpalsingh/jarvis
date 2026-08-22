@@ -31,7 +31,7 @@ func RetentionCurve(w io.Writer, reviews []store.ReviewEntry) {
 		}
 	}
 	for _, list := range byItem {
-		sort.Slice(list, func(i, j int) bool { return list[i].At.Before(list[j].At) })
+		sort.SliceStable(list, func(i, j int) bool { return list[i].At.Before(list[j].At) })
 		for i := 1; i < len(list); i++ {
 			gap := list[i].At.Sub(list[i-1].At).Hours() / 24
 			for bi, b := range bins {
