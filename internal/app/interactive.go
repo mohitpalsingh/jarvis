@@ -49,7 +49,13 @@ func (a *App) Review(w io.Writer, input *bufio.Reader) error {
 			fmt.Fprintf(w, "skipped (%v)\n", err)
 			continue
 		}
-		if g >= engine.GradeGood && !a.confirmRedoEffort(item, shownAt, w, input) {
+		if g >= engine.GradeGood && !a.confirmRedoEffort(item, shownAt, w, func() (string, bool) {
+			l, err := input.ReadString('\n')
+			if err != nil && l == "" {
+				return "", false
+			}
+			return strings.TrimSpace(l), true
+		}) {
 			fmt.Fprintln(w, "downgraded to hard")
 			g = engine.GradeHard
 		}
@@ -69,7 +75,7 @@ func readLine(r *bufio.Reader) string {
 
 // confirmRedoEffort guards against inflated redo grades: passing a timed
 // blank-file drill in less than 60% of its estimate requires confirmation.
-func (a *App) confirmRedoEffort(item *engine.Item, shownAt time.Time, w io.Writer, input *bufio.Reader) bool {
+func (a *App) confirmRedoEffort(item *engine.Item, shownAt time.Time, w io.Writer, readLine func() (string, bool)) bool {
 	if item.Type != engine.TypeRedo || item.EstMinutes <= 0 {
 		return true
 	}
@@ -78,8 +84,11 @@ func (a *App) confirmRedoEffort(item *engine.Item, shownAt time.Time, w io.Write
 		return true
 	}
 	fmt.Fprintf(w, " only %s spent (est %dm) — confirm pass? [y/N] ", spent.Round(time.Second), item.EstMinutes)
-	answer := strings.ToLower(readLine(input))
-	return strings.HasPrefix(answer, "y")
+	answer, ok := readLine()
+	if !ok {
+		return false
+	}
+	return strings.HasPrefix(strings.ToLower(answer), "y")
 }
 
 func indent(s string) string {

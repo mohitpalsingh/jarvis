@@ -119,7 +119,7 @@ func TestCramSessionGradesWorstFirst(t *testing.T) {
 
 	a.PrepEvents.Append(store.PrepEvent{ID: "evt00003", Name: "amazon loop", Date: a.Now().AddDate(0, 0, 10)})
 
-	input := strings.NewReader("3\n3\n")
+	input := strings.NewReader("3\ny\n3\ny\n")
 	var buf bytes.Buffer
 	if err := a.Cram("amazon", &buf, func() (string, bool) { return readFrom(input) }); err != nil {
 		t.Fatal(err)

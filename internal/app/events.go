@@ -193,6 +193,7 @@ func (a *App) Cram(name string, w io.Writer, readLine func() (string, bool)) err
 	graded := 0
 	for idx, fe := range entries {
 		item := fe.Item
+		shownAt := a.Now()
 		fmt.Fprintf(w, "[%d/%d] %s [%s] · predicted %.0f%% at event\n", idx+1, len(entries), item.Title, item.Domain, fe.Retrievability*100)
 		if item.Body != "" {
 			fmt.Fprintf(w, "%s\n", indent(item.Body))
@@ -207,6 +208,12 @@ func (a *App) Cram(name string, w io.Writer, readLine func() (string, bool)) err
 		if err != nil {
 			fmt.Fprintf(w, "skipped\n")
 			continue
+		}
+		if g >= engine.GradeGood && !a.confirmRedoEffort(item, shownAt, w, func() (string, bool) {
+			return readLine()
+		}) {
+			g = engine.GradeHard
+			fmt.Fprintln(w, "downgraded to hard (fast pass)")
 		}
 		if err := a.applyGrade(item, g, w); err != nil {
 			return err
