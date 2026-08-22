@@ -1,5 +1,15 @@
 # jarvis Roadmap
 
+## v0.4 — shipped (Aug 2026)
+
+- **Bubbletea TUI** — alt-screen chat-style panes (scrolling output, focused input, live status), session bridge so `review`/`cram` run interactively inside the TUI; automatic fallback to plain REPL for pipes/non-TTY, `JARVIS_TUI=0` escape hatch
+- **Interleaved practice** — review queues alternate domains instead of blocking (learning-science default), risk order preserved within each domain
+- **Event-aware boost** — items in domains referenced by events within 7 days surface first
+- **Workload forecast** — 14-day scheduled-minutes projection; warns when days blow the daily budget
+- **`day` view** — one scroll: briefing + full queue + pipeline + workload + journal tail
+- **SLA bell** — audible alert on overdue actions in plain modes (suppressed inside TUI)
+- Gmail stance: IMAP app-password auth retained by design; OAuth explicitly rejected
+
 ## v0.3 — shipped (Aug 2026)
 
 - **AI plugin layer** — `ask "..."` speaks to any OpenAI-compatible endpoint (OpenRouter, local Ollama, whatever you run); system prompt carries your live briefing + related notes. Absent config = pure deterministic CLI, forever.
@@ -8,32 +18,33 @@
 - **Reporting depth** — empirical retention curve (recall % by gap-since-last-review) in the weekly report; `scoreboard` command aggregating recall rate, streaks, milestones shipped, funnel state
 - **`export`** — tar.gz snapshot of the entire data dir for machine moves
 
-## v0.4 — horizon
+## v0.5 — horizon
 
-### 1. Live integrations (verify-by-hand)
-- Gmail OAuth flow replacing app-password IMAP; `jarvis-hunt` label round-trips pipeline edits back to the mailbox
-- LinkedIn recruiter-message digest (cookie auth, deliberately manual refresh)
-- Google Drive corpus sync: `profile/` documents indexed automatically
-- CF per-contest rating deltas feeding the reps queue
+### 1. TUI depth
+- Async command execution with spinner states (sync/optimize currently block the input line)
+- Markdown-lite briefing rendering: styled tier colors, headers, inline progress bars
+- Split-pane drill mode: queue left, countdown timer right — grade input unlocks when the timer runs
+- Session transcript auto-journaling
 
-### 2. Interface upgrades
-- Bubbletea TUI: split-pane briefing, inline countdown timers on redo drills (grade input locked until the timer runs), visual queue management
-- macOS notification surface for SLA breaches while a tmux session sits open
-- `jarvis day` — a single scrolling view: briefing + queue + pipeline + journal tail
+### 2. Scheduler intelligence
+- True FSRS E-M loop: re-reconstruct review chains under fitted weights each round (removes the veteran-card approximation)
+- Per-domain weight sets (math vs dsa memory models differ measurably)
+- Load-aware due shifting: nudge items across days to flatten over-budget forecasts within retention targets
 
-### 3. Intelligence on top of the core
-- Event-aware scheduling: auto-boost priority of items tagged to an event's domains as the date approaches
-- Interleaving policy: mix domains within a session (math/dsa alternation beats blocking, per learning science)
-- Workload forecasting: "next 14 days of scheduled minutes" chart, warns when the queue outgrows your budget
+### 3. Live integrations (IMAP-first stance — OAuth stays rejected)
+- Gmail IMAP hardening: folder/label filters, persistent since-cursor, backoff, `X-GM-LABELS` pipeline round-trip over IMAP (no API needed)
+- LinkedIn digest via saved mailbox exports (no scraping, no auth surface)
+- CF/LC/GitHub collectors refreshed inside long-running TUI sessions on a timer
 
 ### 4. Ecosystem
-- Publish as OSS with a generic installer (`go install`), sample seed packs per goal (FAANG-DSA, systems-mastery, language-learning)
-- `jarvis import anki` — migrate existing decks into redo/recall cards
-- Plugin registry: collectors as small external binaries speaking a line protocol
+- OSS packaging: `go install github.com/mohitpalsingh/jarvis@latest`, homebrew tap, seed packs per goal (FAANG-DSA, systems-mastery, language-learning)
+- Anki `.apkg` import → recall/redo cards with scheduling migration
+- Collector plugin protocol: small external binaries over a line protocol
 
 ### 5. Durability
-- Encrypted sync target (age/git-crypt) for journal + review history
-- Integrity checker: `doctor --deep` verifies frontmatter schema, JSONL parseability, weight-file sanity, cross-file referential integrity
+- `doctor --deep`: frontmatter schema audit, JSONL parse-rate report, cross-file referential checks, weights sanity re-run
+- Encrypted journal/review-history sync target (age or git-crypt)
+- Self-heal: quarantine unparsable items automatically with a repair prompt
 
 ## Known approximations (accepted, revisit triggers)
 

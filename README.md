@@ -110,6 +110,15 @@ See ROADMAP.md for the v0.3 horizon.
 
 See ROADMAP.md for the v0.4 horizon.
 
+## v0.4 additions
+
+- Bubbletea TUI (alt-screen, chat panes) with session bridging — pipes/non-TTY auto-fall back to the plain REPL; `JARVIS_TUI=0` to force it
+- Interleaved review ordering + event-domain priority boost
+- `day` single-scroll view · 14-day workload forecast with over-budget warnings · SLA bell in plain modes
+- IMAP auth retained for Gmail by design — OAuth rejected
+
+See ROADMAP.md for the v0.5 horizon.
+
 ## Development
 
 ```bash
