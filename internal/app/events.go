@@ -28,15 +28,19 @@ func (a *App) EventAdd(spec string, w io.Writer) error {
 		return fmt.Errorf("could not parse date %q (try today|tomorrow|mon|oct31)", dateStr)
 	}
 	var domains []string
-	for _, d := range rest[1:] {
-		for _, part := range strings.Split(strings.ToLower(d), ",") {
-			if part == "" {
+	for i := 0; i < len(rest[1:]); i++ {
+		part := strings.ToLower(rest[1+i])
+		if part == "domains" || part == "domain" {
+			continue
+		}
+		for _, sub := range strings.Split(part, ",") {
+			if sub == "" {
 				continue
 			}
-			if !domainNames[part] {
-				return fmt.Errorf("unknown domain %q — use hunt|math|dsa|work|research", part)
+			if !domainNames[sub] {
+				return fmt.Errorf("unknown domain %q — use hunt|math|dsa|work|research", sub)
 			}
-			domains = append(domains, part)
+			domains = append(domains, sub)
 		}
 	}
 	ev := store.PrepEvent{
