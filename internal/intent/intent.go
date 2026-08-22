@@ -135,6 +135,10 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		}
 	case matches(lower, "doctor", "checkup"):
 		a.Doctor(w)
+	case hasPrefix(lower, "optimize"):
+		if err := a.Optimize(w); err != nil {
+			fmt.Fprintf(w, "optimize: %v\n", err)
+		}
 	case hasPrefix(lower, "tune"):
 		fields := strings.Fields(lower)
 		apply := len(fields) > 1 && fields[1] == "apply"

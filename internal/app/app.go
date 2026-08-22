@@ -53,6 +53,7 @@ func New(cfg *config.Config) (*App, error) {
 	if cfg.HasGmail() {
 		a.Mail = &sync.GmailClient{Host: cfg.GmailHost, User: cfg.GmailUser, Password: cfg.GmailAppPassword}
 	}
+	a.loadWeights()
 	return a, nil
 }
 

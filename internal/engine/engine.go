@@ -153,6 +153,7 @@ func factor() float64 { return math.Pow(0.9, 1/decay) - 1 }
 type Scheduler struct {
 	retention map[string]float64
 	params    map[string]*fsrs.Parameters
+	weights   *fsrs.Weights
 }
 
 func NewScheduler(retention map[string]float64) *Scheduler {
@@ -163,6 +164,22 @@ func NewScheduler(retention map[string]float64) *Scheduler {
 	return s
 }
 
+// SetWeights overrides the default FSRS weights (from the optimizer) and
+// invalidates cached per-domain parameters.
+func (s *Scheduler) SetWeights(w fsrs.Weights) {
+	s.weights = &w
+	s.params = map[string]*fsrs.Parameters{}
+}
+
+func (s *Scheduler) HasCustomWeights() bool { return s.weights != nil }
+
+func (s *Scheduler) CustomWeights() (fsrs.Weights, bool) {
+	if s.weights == nil {
+		return fsrs.Weights{}, false
+	}
+	return *s.weights, true
+}
+
 func (s *Scheduler) paramsFor(domain string) *fsrs.Parameters {
 	if p, ok := s.params[domain]; ok {
 		return p
@@ -170,6 +187,9 @@ func (s *Scheduler) paramsFor(domain string) *fsrs.Parameters {
 	p := fsrs.DefaultParam()
 	if r, ok := s.retention[domain]; ok && r > 0.5 && r < 1.0 {
 		p.RequestRetention = r
+	}
+	if s.weights != nil {
+		p.W = *s.weights
 	}
 	s.params[domain] = &p
 	return s.params[domain]
