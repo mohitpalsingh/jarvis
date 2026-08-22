@@ -316,6 +316,8 @@ func (a *App) Help(w io.Writer) {
   metrics                    codeforces / github / leetcode stats
   tune [apply]               retention analysis; apply persists overrides
   optimize [domain]          fit FSRS weights (EM loop); scope to one domain
+  rebalance [apply]          shift stable future dues to flatten workload
+                             without crossing forgetting curves
   week                       weekly report
   stats                      local counts + retention overview
   doctor                     config + data health check

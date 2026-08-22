@@ -173,6 +173,10 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		if err := a.Tune(apply, w); err != nil {
 			fmt.Fprintf(w, "tune: %v\n", err)
 		}
+	case hasPrefix(lower, "rebalance"):
+		if err := a.Rebalance(w, strings.Contains(lower, "apply")); err != nil {
+			fmt.Fprintf(w, "rebalance: %v\n", err)
+		}
 	case hasPrefix(lower, "cal import") || hasPrefix(lower, "calendar import"):
 		if err := a.CalImport(stripFirst(stripFirst(line)), w); err != nil {
 			fmt.Fprintf(w, "cal: %v\n", err)
