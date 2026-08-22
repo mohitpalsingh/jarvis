@@ -123,6 +123,14 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		if err := a.Tune(strings.Contains(lower, "apply"), w); err != nil {
 			fmt.Fprintf(w, "tune: %v\n", err)
 		}
+	case hasPrefix(lower, "cal import"):
+		if err := a.CalImport(stripFirst(stripFirst(line)), w); err != nil {
+			fmt.Fprintf(w, "cal: %v\n", err)
+		}
+	case hasPrefix(lower, "cal", "calendar"):
+		if _, err := a.Cal(stripFirst(line), w); err != nil {
+			fmt.Fprintf(w, "cal: %v\n", err)
+		}
 	case strings.HasPrefix(lower, "n ") && len(line) > 2 && !strings.HasPrefix(lower, "note"):
 		if err := a.Note(line[2:], w); err != nil {
 			fmt.Fprintf(w, "note: %v\n", err)
