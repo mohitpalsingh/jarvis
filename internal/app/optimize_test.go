@@ -13,8 +13,8 @@ import (
 
 	fsrs "github.com/open-spaced-repetition/go-fsrs"
 
-	"jarvis/internal/engine"
-	"jarvis/internal/store"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/store"
 )
 
 func TestOptimizePersistsAndLoads(t *testing.T) {

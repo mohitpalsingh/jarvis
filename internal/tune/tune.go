@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"jarvis/internal/store"
+	"github.com/mohitpalsingh/jarvis/internal/store"
 )
 
 const (

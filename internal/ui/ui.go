@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"io"
 
-	"jarvis/internal/app"
-	"jarvis/internal/intent"
+	"github.com/mohitpalsingh/jarvis/internal/app"
+	"github.com/mohitpalsingh/jarvis/internal/intent"
 )
 
 const banner = `

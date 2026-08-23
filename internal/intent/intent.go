@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"jarvis/internal/app"
+	"github.com/mohitpalsingh/jarvis/internal/app"
 )
 
 type Result int

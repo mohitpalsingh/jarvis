@@ -3,7 +3,7 @@ package brief
 import (
 	"fmt"
 	"io"
-	"jarvis/internal/store"
+	"github.com/mohitpalsingh/jarvis/internal/store"
 	"sort"
 	"strings"
 )

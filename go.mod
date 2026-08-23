@@ -1,4 +1,4 @@
-module jarvis
+module github.com/mohitpalsingh/jarvis
 
 go 1.27
 

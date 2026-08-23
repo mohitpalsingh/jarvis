@@ -17,8 +17,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"golang.org/x/term"
 
-	"jarvis/internal/app"
-	"jarvis/internal/intent"
+	"github.com/mohitpalsingh/jarvis/internal/app"
+	"github.com/mohitpalsingh/jarvis/internal/intent"
 )
 
 // ShouldLaunchTUI reports whether both stdio are terminals — pipes and test

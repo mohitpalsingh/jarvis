@@ -6,7 +6,7 @@ import (
 	"sort"
 	"time"
 
-	"jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
 )
 
 // rebalanceTolerance is how far below the domain's retention target an item's

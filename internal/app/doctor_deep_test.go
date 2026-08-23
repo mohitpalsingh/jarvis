@@ -12,8 +12,8 @@ import (
 
 	fsrs "github.com/open-spaced-repetition/go-fsrs"
 
-	"jarvis/internal/optimize"
-	"jarvis/internal/store"
+	"github.com/mohitpalsingh/jarvis/internal/optimize"
+	"github.com/mohitpalsingh/jarvis/internal/store"
 )
 
 func writeDataFile(t *testing.T, path, content string) {

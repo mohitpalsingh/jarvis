@@ -10,7 +10,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
 )
 
 type Store struct {

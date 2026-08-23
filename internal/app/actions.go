@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"jarvis/internal/engine"
-	"jarvis/internal/store"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/store"
 )
 
 var domainNames = map[string]bool{

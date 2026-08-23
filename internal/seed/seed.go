@@ -6,14 +6,18 @@ import (
 	"strings"
 	"time"
 
-	"jarvis/internal/app"
-	"jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/app"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
 )
 
-func Run(a *app.App, force bool, w io.Writer) error {
+func Run(a *app.App, force bool, packName string, w io.Writer) error {
 	if !force && len(a.Store.All()) > 0 {
 		fmt.Fprintf(w, "data dir already has %d items; use --force to add seeds anyway\n", len(a.Store.All()))
 		return nil
+	}
+	pack, ok := PackByName(packName)
+	if !ok {
+		return fmt.Errorf("unknown pack %q (available: personal, faang-dsa, systems)", packName)
 	}
 	now := a.Now()
 	year, month, day := now.Date()
@@ -27,16 +31,64 @@ func Run(a *app.App, force bool, w io.Writer) error {
 		return today.AddDate(0, 0, offset).Add(time.Duration(hour)*time.Hour + time.Duration(min)*time.Minute)
 	}
 
-	type spec struct {
-		typ    engine.ItemType
-		domain string
-		title  string
-		body   string
-		est    int
-		tags   []string
-		apply  func(*engine.Item)
+	var specs []spec
+	switch pack.Name {
+	case "personal":
+		specs = personalSpecs(now, nextDow)
+	case "faang-dsa":
+		specs = faangDsaSpecs(now)
+	case "systems":
+		specs = systemsSpecs(now)
 	}
-	specs := []spec{
+
+	for _, sp := range specs {
+		item := a.Sched.NewItem(sp.typ, sp.domain, sp.title, sp.body, sp.est, now)
+		item.Tags = append(item.Tags, sp.tags...)
+		if sp.apply != nil {
+			sp.apply(item)
+		}
+		if err := a.Store.Save(item); err != nil {
+			return fmt.Errorf("seed %q: %w", sp.title, err)
+		}
+		fmt.Fprintf(w, "seeded %-10s %-9s %s\n", sp.domain, sp.typ, strings.Join(strings.Fields(sp.title)[:minWords(sp.title, 6)], " "))
+	}
+	fmt.Fprintf(w, "\n%d items seeded from pack %q. Open jarvis and say 'how are we doing today'\n", len(specs), pack.Name)
+	return nil
+}	// Pack is a named seed collection. "personal" preserves the original
+// Mohit-specific pipeline; the rest are generic goal packs for OSS users.
+type Pack struct {
+	Name        string
+	Description string
+	Build       func(now time.Time) []spec
+}
+
+var Packs = []Pack{
+	{Name: "personal", Description: "Mohit's live pipeline (default)"},
+	{Name: "faang-dsa", Description: "tries/DP/graph re-solve drills + interview sprint"},
+	{Name: "systems", Description: "HLD/LLD mastery reps and design-writing cadence"},
+}
+
+func PackByName(name string) (Pack, bool) {
+	for _, p := range Packs {
+		if p.Name == name {
+			return p, true
+		}
+	}
+	return Pack{}, false
+}
+
+type spec struct {
+	typ    engine.ItemType
+	domain string
+	title  string
+	body   string
+	est    int
+	tags   []string
+	apply  func(*engine.Item)
+}
+
+func personalSpecs(now time.Time, nextDow func(time.Weekday, int, int) time.Time) []spec {
+	return []spec{
 		{
 			typ: engine.TypeSLA, domain: "hunt",
 			title: "Salesforce callback — Riya (MTS base >= 28 LPA)",
@@ -122,20 +174,6 @@ func Run(a *app.App, force bool, w io.Writer) error {
 			},
 		},
 	}
-
-	for _, sp := range specs {
-		item := a.Sched.NewItem(sp.typ, sp.domain, sp.title, sp.body, sp.est, now)
-		item.Tags = append(item.Tags, sp.tags...)
-		if sp.apply != nil {
-			sp.apply(item)
-		}
-		if err := a.Store.Save(item); err != nil {
-			return fmt.Errorf("seed %q: %w", sp.title, err)
-		}
-		fmt.Fprintf(w, "seeded %-10s %-9s %s\n", sp.domain, sp.typ, strings.Join(strings.Fields(sp.title)[:minWords(sp.title, 6)], " "))
-	}
-	fmt.Fprintf(w, "\n%d items seeded. Open jarvis and say 'how are we doing today'\n", len(specs))
-	return nil
 }
 
 func minWords(s string, n int) int {

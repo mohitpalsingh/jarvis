@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"jarvis/internal/lock"
-	"jarvis/internal/metrics"
-	"jarvis/internal/store"
+	"github.com/mohitpalsingh/jarvis/internal/lock"
+	"github.com/mohitpalsingh/jarvis/internal/metrics"
+	"github.com/mohitpalsingh/jarvis/internal/store"
 )
 
 func storeLogCount(dataDir, name string) int {

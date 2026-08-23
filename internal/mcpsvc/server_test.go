@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"jarvis/internal/app"
-	"jarvis/internal/config"
+	"github.com/mohitpalsingh/jarvis/internal/app"
+	"github.com/mohitpalsingh/jarvis/internal/config"
 )
 
 func setup(t *testing.T) *Server {

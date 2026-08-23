@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"jarvis/internal/ai"
+	"github.com/mohitpalsingh/jarvis/internal/ai"
 )
 
 func (a *App) Ask(question string, w io.Writer) error {

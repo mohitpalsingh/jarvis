@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"jarvis/internal/engine"
-	"jarvis/internal/store"
-	syncpkg "jarvis/internal/sync"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/store"
+	syncpkg "github.com/mohitpalsingh/jarvis/internal/sync"
 )
 
 func (a *App) Review(w io.Writer, input *bufio.Reader) error {

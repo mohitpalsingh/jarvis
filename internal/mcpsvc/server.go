@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"jarvis/internal/app"
+	"github.com/mohitpalsingh/jarvis/internal/app"
 )
 
 const ProtocolVersion = "2024-11-05"

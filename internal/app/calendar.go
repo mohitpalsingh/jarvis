@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"jarvis/internal/engine"
-	"jarvis/internal/sync"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/sync"
 )
 
 func (a *App) Cal(path string, w io.Writer) ([]sync.CalendarEvent, error) {

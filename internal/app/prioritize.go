@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
 )
 
 // boostDomains collects domains referenced by events within the next 7 days.

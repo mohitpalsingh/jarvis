@@ -7,8 +7,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"jarvis/internal/store"
-	"jarvis/internal/tune"
+	"github.com/mohitpalsingh/jarvis/internal/store"
+	"github.com/mohitpalsingh/jarvis/internal/tune"
 )
 
 func (a *App) tuningPath() string {

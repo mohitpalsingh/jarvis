@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"jarvis/internal/brief"
+	"github.com/mohitpalsingh/jarvis/internal/brief"
 )
 
 // Day renders the single-scroll daily view: briefing, full queue, pipeline,

@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
 )
 
 type ReviewEntry struct {

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"jarvis/internal/engine"
-	"jarvis/internal/store"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/store"
 )
 
 func setup(t *testing.T) (*Brain, *store.Store, *engine.Scheduler) {

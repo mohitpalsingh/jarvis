@@ -10,13 +10,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"jarvis/internal/brain"
-	"jarvis/internal/brief"
-	"jarvis/internal/config"
-	"jarvis/internal/engine"
-	"jarvis/internal/lock"
-	"jarvis/internal/store"
-	"jarvis/internal/sync"
+	"github.com/mohitpalsingh/jarvis/internal/brain"
+	"github.com/mohitpalsingh/jarvis/internal/brief"
+	"github.com/mohitpalsingh/jarvis/internal/config"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/lock"
+	"github.com/mohitpalsingh/jarvis/internal/store"
+	"github.com/mohitpalsingh/jarvis/internal/sync"
 )
 
 type App struct {

@@ -12,9 +12,9 @@ import (
 
 	fsrs "github.com/open-spaced-repetition/go-fsrs"
 
-	"jarvis/internal/engine"
-	"jarvis/internal/optimize"
-	"jarvis/internal/store"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/optimize"
+	"github.com/mohitpalsingh/jarvis/internal/store"
 )
 
 // DoctorDeep runs the v0.5 durability audit: item frontmatter schema checks,

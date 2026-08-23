@@ -9,9 +9,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"jarvis/internal/app"
-	"jarvis/internal/config"
-	"jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/app"
+	"github.com/mohitpalsingh/jarvis/internal/config"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
 )
 
 func TestMarkdownLiteStylesHeadersAndBars(t *testing.T) {

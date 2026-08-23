@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
 )
 
 // seedStableDueItem creates an SRS item reviewed `last` with real scheduler

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"jarvis/internal/engine"
+	"github.com/mohitpalsingh/jarvis/internal/engine"
 )
 
 func testItem(t *testing.T, s *engine.Scheduler, now time.Time) *engine.Item {

@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"jarvis/internal/config"
-	"jarvis/internal/store"
-	"jarvis/internal/sync"
+	"github.com/mohitpalsingh/jarvis/internal/config"
+	"github.com/mohitpalsingh/jarvis/internal/store"
+	"github.com/mohitpalsingh/jarvis/internal/sync"
 )
 
 func newTestApp(t *testing.T) *App {
