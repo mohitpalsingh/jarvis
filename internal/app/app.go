@@ -296,3 +296,35 @@ func (a *App) Stats(w io.Writer) {
 		fmt.Fprintf(w, "avg retrievability: %.0f%% across %d tracked items\n", rSum/float64(rCount)*100, rCount)
 	}
 }
+
+// JournalTail renders today's journal (tail) — exported for MCP resources.
+func (a *App) JournalTail(w io.Writer) error {
+	path := fmt.Sprintf("%s/journal/%s.md", a.Cfg.DataDir, a.Now().Format("2006-01-02"))
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Fprintln(w, "journal empty today")
+		return nil
+	}
+	lines := strings.Split(strings.TrimRight(string(raw), "\n"), "\n")
+	for _, l := range lines {
+		fmt.Fprintln(w, l)
+	}
+	return nil
+}
+
+// WeekToString renders the weekly report into a string for AI prompts.
+func (a *App) WeekToString() (string, error) {
+	var b strings.Builder
+	log := store.NewLog(a.Cfg.DataDir, "review-log.jsonl")
+	reviews, err := log.ReadReviews()
+	if err != nil {
+		return "", err
+	}
+	brief.Weekly(&b, reviews, a.Now(), a.snapshot())
+	return b.String(), nil
+}
+
+// SnapshotForAI exposes the current scheduling snapshot to the MCP layer.
+func (a *App) SnapshotForAI() *engine.Snapshot {
+	return a.snapshot()
+}

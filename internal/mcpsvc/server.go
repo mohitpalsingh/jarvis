@@ -86,9 +86,40 @@ func (s *Server) dispatch(method string, params json.RawMessage) (any, error) {
 	case "initialize":
 		return map[string]any{
 			"protocolVersion": ProtocolVersion,
-			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]string{"name": "jarvis", "version": "0.8.0"},
+			"capabilities": map[string]any{
+				"tools":     map[string]any{},
+				"resources": map[string]any{"subscribe": false},
+				"prompts":   map[string]any{},
+			},
+			"serverInfo": map[string]string{"name": "jarvis", "version": "0.9.0"},
 		}, nil
+	case "resources/list":
+		return map[string]any{"resources": s.resources()}, nil
+	case "resources/read":
+		var p struct {
+			URI string `json:"uri"`
+		}
+		json.Unmarshal(params, &p)
+		text, err := s.readResource(p.URI)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{
+			"contents": []map[string]string{{"uri": p.URI, "mimeType": "text/plain", "text": text}},
+		}, nil
+	case "prompts/list":
+		return map[string]any{"prompts": s.prompts()}, nil
+	case "prompts/get":
+		var p struct {
+			Name      string            `json:"name"`
+			Arguments map[string]string `json:"arguments,omitempty"`
+		}
+		json.Unmarshal(params, &p)
+		msgs, err := s.getPrompt(p.Name, p.Arguments)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"description": p.Name, "messages": msgs}, nil
 	case "notifications/initialized":
 		return nil, nil
 	case "ping":
@@ -152,6 +183,26 @@ func (s *Server) callTool(params json.RawMessage) (any, error) {
 		err = s.App.Promote(fmt.Sprintf("%d %s", int(line), domain), &sb)
 	case "jarvis_pipeline":
 		s.App.Hunt(&sb)
+	case "jarvis_context_pack":
+		var sb, funnelB, sprintB strings.Builder
+		s.App.Briefing(&sb)
+		if err := s.App.FunnelAnalytics(&funnelB); err != nil {
+			return nil, err
+		}
+		s.App.SprintStatus(&sprintB)
+		sprint := sprintB.String()
+		if strings.TrimSpace(sprint) == "" {
+			sprint = "none"
+		}
+		pack := map[string]any{
+			"briefing": sb.String(),
+			"funnel":   funnelB.String(),
+			"sprint":   sprint,
+		}
+		pb, _ := json.Marshal(pack)
+		return map[string]any{
+			"content": []map[string]string{{"type": "text", "text": string(pb)}},
+		}, nil
 	case "jarvis_sync":
 		err = s.App.Sync(&sb)
 	default:
@@ -220,7 +271,7 @@ func (s *Server) tools() []toolDef {
 		"minutes": numProp("estimated minutes (also accepts est_minutes)"),
 	}
 	return []toolDef{
-		{Name: "jarvis_briefing", Description: "Mohit's full daily briefing: due actions, review queue, pipeline, streaks, milestones", InputSchema: strSchema(nil, nil)},
+		{Name: "jarvis_briefing", Description: "Mohit\x27s full daily briefing. ALWAYS call this before answering any status/progress question — it contains overdue SLAs, due reviews, forecast, pipeline, streaks, milestones.", InputSchema: strSchema(nil, nil)},
 		{Name: "jarvis_what_now", Description: "single next best action right now", InputSchema: strSchema(nil, nil)},
 		{Name: "jarvis_add", Description: "add a tracked item", InputSchema: addProps},
 		{Name: "jarvis_done", Description: "mark an sla/cadence/milestone complete by fuzzy title", InputSchema: strSchema(map[string]string{"query": "fuzzy title match"}, []string{"query"})},
@@ -229,6 +280,7 @@ func (s *Server) tools() []toolDef {
 		{Name: "jarvis_search", Description: "full-text search over items, notes, journal, corpus", InputSchema: strSchema(map[string]string{"query": "search text"}, []string{"query"})},
 		{Name: "jarvis_remember", Description: "everything jarvis knows about a topic, grouped by source with wikilinks", InputSchema: strSchema(map[string]string{"topic": "topic"}, []string{"topic"})},
 		{Name: "jarvis_inbox_promote", Description: "promote an inbox capture (by line number) to a recall card in a domain", InputSchema: strSchema(map[string]string{"line": "inbox line number as shown", "domain": "target domain"}, []string{"line", "domain"})},
+		{Name: "jarvis_context_pack", Description: "ONE-CALL context payload: briefing + funnel + sprint + decay forecast + open-loop count as JSON. Prefer this over multiple calls when the model needs full situational awareness.", InputSchema: strSchema(nil, nil)},
 		{Name: "jarvis_pipeline", Description: "job application pipeline view + funnel stats", InputSchema: strSchema(nil, nil)},
 		{Name: "jarvis_sync", Description: "pull gmail inbox into application pipeline", InputSchema: strSchema(nil, nil)},
 	}
