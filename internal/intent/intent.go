@@ -147,6 +147,18 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		if err := a.Metrics(w); err != nil {
 			fmt.Fprintf(w, "metrics: %v\n", err)
 		}
+	case hasPrefix(lower, "offer add"):
+		if err := a.OfferAdd(stripFirst(stripFirst(line)), w); err != nil {
+			fmt.Fprintf(w, "offer: %v\n", err)
+		}
+	case hasPrefix(lower, "offers") || lower == "offer":
+		if err := a.OffersCompare(w); err != nil {
+			fmt.Fprintf(w, "offers: %v\n", err)
+		}
+	case hasPrefix(lower, "debrief"):
+		if err := a.DebriefFromArgs(stripFirst(line), w); err != nil {
+			fmt.Fprintf(w, "debrief: %v\n", err)
+		}
 	case hasPrefix(lower, "sprint"):
 		switch {
 		case hasPrefix(lower, "sprint start"):
