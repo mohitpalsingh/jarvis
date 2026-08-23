@@ -108,6 +108,7 @@ func (a *App) Rebalance(w io.Writer, apply bool) error {
 		mode = "APPLIED"
 	}
 	fmt.Fprintf(w, "REBALANCE %s · %d shift(s) to flatten the next %dd within your %dm budget:\n", mode, len(shifts), horizon, budget)
+	appliedCount, failed := 0, 0
 	for _, s := range shifts {
 		fmt.Fprintf(w, " %s → %s  %dm · %s [%s/%s] · recall %.0f%% at new date\n",
 			s.From.Format("Mon Jan 2"), s.To.Format("Mon Jan 2"), estOf(s.Item),
@@ -116,8 +117,11 @@ func (a *App) Rebalance(w io.Writer, apply bool) error {
 			item := s.Item
 			item.Due = s.To
 			if err := a.Store.Save(item); err != nil {
-				return fmt.Errorf("saving %s: %w", item.ID, err)
+				failed++
+				fmt.Fprintf(w, " ⚠ failed to save %q: %v\n", firstWords(item.Title, 4), err)
+				continue
 			}
+			appliedCount++
 		}
 	}
 	stillOver := 0
@@ -130,7 +134,7 @@ func (a *App) Rebalance(w io.Writer, apply bool) error {
 		fmt.Fprintf(w, " ⚠ %d day(s) remain over budget — those items are too close to forgetting to move\n", stillOver)
 	}
 	if apply {
-		a.journalSection("rebalance", fmt.Sprintf("shifted %d item(s) across the next %d days", len(shifts), horizon))
+		a.journalSection("rebalance", fmt.Sprintf("shifted %d/%d item(s)", appliedCount, len(shifts)))
 	} else {
 		fmt.Fprintln(w, "report-only — re-run with 'rebalance apply' to shift these dues")
 	}

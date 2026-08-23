@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -63,6 +64,9 @@ func New(cfg *config.Config) (*App, error) {
 	}
 	if cfg.HasGmail() {
 		a.Mail = &sync.GmailClient{Host: cfg.GmailHost, User: cfg.GmailUser, Password: cfg.GmailAppPassword}
+	}
+	if runtime.GOOS == "darwin" {
+		a.Notifier = OsaScriptNotifier
 	}
 	a.loadWeights()
 	return a, nil

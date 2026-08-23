@@ -46,9 +46,16 @@ func OneShot(a *app.App, phrase string, out io.Writer, in io.Reader) error {
 	defer a.FileLock.Release()
 	router := &intent.Router{App: a}
 	reader := bufio.NewReader(in)
-	switch router.Route(phrase, out, reader) {
-	case intent.NotFound:
+	var styled *styledWriter
+	if sw, ok := out.(*styledWriter); ok {
+		styled = sw
+	}
+	res := router.Route(phrase, out, reader)
+	if res == intent.NotFound {
 		router.NotFoundHelp(phrase, out)
+	}
+	if styled != nil {
+		styled.Flush()
 	}
 	return nil
 }

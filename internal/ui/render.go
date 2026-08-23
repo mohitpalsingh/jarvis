@@ -92,7 +92,7 @@ func MarkdownLite(s string) string {
 			if m := minutesRe.FindStringSubmatchIndex(line); m != nil {
 				used := atoiSafe(line[m[2]:m[3]])
 				total := atoiSafe(line[m[4]:m[5]])
-				lines[i] = line[:m[0]] + bar(used, total, fmt.Sprintf("%d/%dm", used, total)) + " min" + line[m[1]:]
+				lines[i] = line[:m[0]] + bar(used, total, fmt.Sprintf("%d/%d min", used, total)) + line[m[1]:]
 			}
 		}
 	}

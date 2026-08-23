@@ -34,12 +34,17 @@ func StdoutIsTerminal() bool {
 
 // styledWriter applies MarkdownLite styling line-by-line for terminal
 // one-shot output. NO_COLOR or non-terminals bypass it entirely.
+// Prompt-style writes (no trailing newline) pass through unbuffered so
+// interactive sessions never render blind.
 type styledWriter struct {
 	w   io.Writer
 	buf strings.Builder
 }
 
 func (s *styledWriter) Write(p []byte) (int, error) {
+	if !strings.Contains(string(p), "\n") && s.buf.Len() == 0 {
+		return s.w.Write(p)
+	}
 	s.buf.Write(p)
 	for {
 		str := s.buf.String()
@@ -56,6 +61,16 @@ func (s *styledWriter) Write(p []byte) (int, error) {
 		}
 	}
 	return len(p), nil
+}
+
+// Flush renders any unterminated remainder. Call before process exit.
+func (s *styledWriter) Flush() {
+	if s.buf.Len() == 0 {
+		return
+	}
+	rest := MarkdownLite(strings.TrimRight(s.buf.String(), "\n"))
+	s.buf.Reset()
+	io.WriteString(s.w, rest+"\n")
 }
 
 // OutputWriter returns the writer one-shot mode should use: styled when

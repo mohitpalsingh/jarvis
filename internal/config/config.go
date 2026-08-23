@@ -73,6 +73,7 @@ func Load() (*Config, error) {
 		CalendarICSURL:   values["JARVIS_CALENDAR_ICS_URL"],
 		AIBaseURL:        values["JARVIS_AI_BASE_URL"],
 		AIAPIKey:         values["JARVIS_AI_API_KEY"],
+		Notify:           firstNonEmpty(values["JARVIS_NOTIFY"], "0"),
 		AIModel:          values["JARVIS_AI_MODEL"],
 	}
 	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {

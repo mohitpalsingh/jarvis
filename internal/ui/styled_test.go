@@ -17,8 +17,8 @@ func TestStyledWriterFlushesLinesAndStyles(t *testing.T) {
 		t.Errorf("complete line should flush immediately: %q", first)
 	}
 	sw.Write([]byte("partial fragment"))
-	if strings.Contains(out.String(), "partial") {
-		t.Error("unterminated line must not flush early")
+	if !strings.Contains(out.String(), "partial fragment") {
+		t.Error("prompt-style writes must pass through unbuffered")
 	}
 	sw.Write([]byte("\n"))
 	outStr := out.String()
@@ -34,5 +34,23 @@ func TestMarkdownLitePreservesUnitWords(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("lost %q in %q", want, out)
 		}
+	}
+}
+
+func TestStyledWriterPromptPassthroughAndFlush(t *testing.T) {
+	lipgloss.SetColorProfile(0)
+	var out strings.Builder
+	sw := &styledWriter{w: &out}
+	sw.Write([]byte("grade: "))
+	if !strings.Contains(out.String(), "grade: ") {
+		t.Fatal("prompt without newline must pass through immediately")
+	}
+	sw.Write([]byte("final line"))
+	if !strings.Contains(out.String(), "final line") {
+		t.Error("tails must surface immediately, never hidden")
+	}
+	sw.Flush()
+	if !strings.Contains(out.String(), "final line") {
+		t.Errorf("Flush lost the tail: %q", out.String())
 	}
 }
