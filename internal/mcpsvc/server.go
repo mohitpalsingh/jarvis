@@ -203,6 +203,42 @@ func (s *Server) callTool(params json.RawMessage) (any, error) {
 		return map[string]any{
 			"content": []map[string]string{{"type": "text", "text": string(pb)}},
 		}, nil
+	case "jarvis_rebalance":
+		mode := "diff"
+		if m, ok := args["mode"]; ok && m == "apply" {
+			mode = "apply"
+		}
+		if err := s.App.Rebalance(&sb, mode == "apply"); err != nil {
+			return toolErr(err)
+		}
+
+		return textResult(sb.String()), nil
+	case "jarvis_sprint_start":
+		ev, _ := args["event"].(string)
+		if err := s.App.SprintStart(ev, &sb); err != nil {
+			return toolErr(err)
+		}
+
+		return textResult(sb.String()), nil
+	case "jarvis_optimize":
+		domain, _ := args["domain"].(string)
+		full, _ := args["full"].(bool)
+		if err := s.App.Optimize(&sb, domain); err != nil {
+			return toolErr(err)
+		}
+		if full {
+			fmt.Fprintln(&sb, "\n── phase 2: retention tuning ──")
+			if err := s.App.Tune(true, &sb); err != nil {
+				return toolErr(err)
+			}
+		}
+		return textResult(sb.String()), nil
+	case "jarvis_funnel":
+		if err := s.App.FunnelAnalytics(&sb); err != nil {
+			return toolErr(err)
+		}
+
+		return textResult(sb.String()), nil
 	case "jarvis_sync":
 		err = s.App.Sync(&sb)
 	default:
@@ -282,6 +318,23 @@ func (s *Server) tools() []toolDef {
 		{Name: "jarvis_inbox_promote", Description: "promote an inbox capture (by line number) to a recall card in a domain", InputSchema: strSchema(map[string]string{"line": "inbox line number as shown", "domain": "target domain"}, []string{"line", "domain"})},
 		{Name: "jarvis_context_pack", Description: "ONE-CALL context payload: briefing + funnel + sprint + decay forecast + open-loop count as JSON. Prefer this over multiple calls when the model needs full situational awareness.", InputSchema: strSchema(nil, nil)},
 		{Name: "jarvis_pipeline", Description: "job application pipeline view + funnel stats", InputSchema: strSchema(nil, nil)},
-		{Name: "jarvis_sync", Description: "pull gmail inbox into application pipeline", InputSchema: strSchema(nil, nil)},
+		{Name: "jarvis_sync", Description: "pull gmail inbox into application pipeline (IMAP; needs .env creds)", InputSchema: strSchema(nil, nil)},
+		{Name: "jarvis_rebalance", Description: "flatten over-budget forecast days by shifting stable items; pass mode=apply to persist. Retention floors respected.", InputSchema: map[string]any{"type": "object", "properties": map[string]any{"mode": map[string]any{"type": "string", "enum": []string{"diff", "apply"}}}}},
+		{Name: "jarvis_sprint_start", Description: "exam-sprint: raise retention +5% for an event's domains until the event date", InputSchema: strSchema(map[string]string{"event": "event name or prefix"}, []string{"event"})},
+		{Name: "jarvis_optimize", Description: "fit FSRS memory weights to grading history; add full=true to also tune retention. Unlocks at 120+ scored reviews.", InputSchema: map[string]any{"type": "object", "properties": map[string]any{"domain": map[string]any{"type": "string"}, "full": map[string]any{"type": "boolean"}}}},
+		{Name: "jarvis_funnel", Description: "weekly pipeline movement, outcome mix, response latency, warm channels — call before channel-strategy advice", InputSchema: strSchema(nil, nil)},
+	}
+}
+
+func toolErr(err error) (any, error) {
+	return map[string]any{
+		"content": []map[string]string{{"type": "text", "text": err.Error()}},
+		"isError": true,
+	}, nil
+}
+
+func textResult(s string) any {
+	return map[string]any{
+		"content": []map[string]string{{"type": "text", "text": strings.TrimRight(s, "\n")}},
 	}
 }
