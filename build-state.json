@@ -1,0 +1,23 @@
+{
+  "goal": "jarvis stable v1.0 — finish v0.5 (IMAP hardening, seed packs, TUI depth), then v0.6+ polish/features per ROADMAP.md, ending in a fully verified, documented, OSS-ready 1.0",
+  "done": false,
+  "verify_command": "go build ./... && go vet ./... && gofmt -l internal cmd && go test ./...",
+  "features": [
+    {"id": "F1", "title": "v0.5: seed packs + --pack flag", "passes": true},
+    {"id": "F2", "title": "v0.5: IMAP hardening (cursor persistence, backoff, policy filters, labels)", "passes": true},
+    {"id": "F3", "title": "v0.5: TUI depth (markdown-lite, split-pane drill timers, spinner, session auto-journal)", "passes": true},
+    {"id": "F4", "title": "v0.5: ROADMAP updated to shipped + README v0.5 section", "passes": false},
+    {"id": "F5", "title": "v0.6: doctor --deep integrity audit (frontmatter schema, JSONL parse-rate, referential checks)", "passes": false},
+    {"id": "F6", "title": "v0.6: encrypted export via age recipient (--age flag) with decrypt/import path", "passes": false},
+    {"id": "F7", "title": "v0.6: async command execution in TUI with live spinner for long ops (sync/optimize already goroutine-backed — verify no UI block on slow paths)", "passes": false},
+    {"id": "F8", "title": "v0.6: funnel analytics depth — channel ROI table + week-over-week conversion trends from events history", "passes": false},
+    {"id": "F9", "title": "v0.7: load-aware due shifting surfaced as `rebalance --apply` review flow with diff preview", "passes": false},
+    {"id": "F10", "title": "v0.7: notification surface — osascript banner on SLA breach during long-running sessions (opt-in config)", "passes": false},
+    {"id": "F11", "title": "v0.8: Anki .apkg import -> recall cards (sqlite read of deck, scheduling mapped to FSRS states)", "passes": false},
+    {"id": "F12", "title": "v0.8: plugin collector protocol — external binaries over line protocol feeding metrics", "passes": false},
+    {"id": "F13", "title": "v0.9: docs site or polished README+EXAMPLES; fuzz frontmatter/ICS parsers for robustness", "passes": false},
+    {"id": "F14", "title": "v1.0: full verification sweep green, version stamped 1.0.0 everywhere, release notes, tag-ready", "passes": false}
+  ],
+  "blocked": [],
+  "notes": "Contract: writes only inside ~/engineering/jarvis (+ this state file). No network tests — IMAP/AI behind stubs. Local commits only, no pushes. Co-authored-by trailers NOT wanted."
+}
