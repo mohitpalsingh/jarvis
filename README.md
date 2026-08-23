@@ -147,6 +147,14 @@ See ROADMAP.md for the v0.8 horizon.
 
 See ROADMAP.md for the v0.9 horizon (TUI v2 migration headline).
 
+## v0.9 additions
+
+- MCP is now AI-first: Resources read state directly, Prompts ship coaching workflows, `jarvis_context_pack` gives any model full awareness in one call
+- `debrief <company> <round> <grade> missed: a; b` — every real interview round feeds weakness drills back into the queue
+- `offer add ...` / `offers` — India comp modeling with negotiation-leverage ranking
+
+See ROADMAP.md for the v1.0 polish plan.
+
 ## Development
 
 ```bash

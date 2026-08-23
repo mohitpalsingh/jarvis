@@ -43,27 +43,20 @@
 - **Plugin collector protocol** — executable files in `data/plugins/` feed `metrics` over a tab-separated line protocol, sandboxed by timeout
 - **Release engineering** — Makefile (build/test/race/smoke/install), GitHub Actions CI (build+vet+fmt+test+race), p10k prompt segment (`contrib/jarvis-prompt.zsh`) fed by a session cache
 
-## v0.9 — horizon
+## v0.9 — shipped (Aug 2026)
 
-### 1. TUI v2 migration (headline, scoped and ready)
-- v2 stack confirmed STABLE: charm.land/bubbletea/v2 v2.0.9 · bubbles/v2 v2.2.0 · lipgloss/v2 v2.0.6 (note: vanity paths, NOT github.com/charmbracelet/.../v2)
-- Discovered API deltas from first-pass attempt: `tea.WithAltScreen` removed (option-model changed); viewport.New takes functional options, Width/Height no longer assignable fields; spinner style expects lipgloss/v2 Style; Model interface satisfaction rules differ
-- Isolated to internal/ui + render.go; headless bridge tests are the acceptance gate — one focused session executes it mechanically
+- **MCP AI-first enrichment** — Resources (`jarvis://briefing|funnel|sprint|journal`) read directly by any model; Prompts (`prep-me-for`, `plan-my-week`, `weekly-review`) as prebuilt coaching workflows; `jarvis_context_pack` one-call full-situational-awareness payload; tool descriptions now carry workflow guidance ("always call briefing before status questions")
+- **Interview debrief loop** — `debrief <company> <round> <grade> missed: a; b` logs real rounds, auto-generates redo drills per missed topic, `debrief` list flags repeated weaknesses across companies — the hunt→learning feedback loop
+- **Offer modeler** — `offer add <company> <base> <bonus> <rsu> [join]`, `offers` ranks steady-state vs Y1 comp, prints per-offer negotiation leverage and in-hand estimates
 
-### 2. Learning-science loop closure
-- Interleaving A/B instrumentation: tag review-log entries with session ordering policy, report recall deltas blocked-vs-interleaved once N sessions accumulate
-- FSRS E-M across per-domain fits with shared-shape regularization
-- Workload-aware scheduling inside the scheduler itself (rebalance proposals computed at queue-build time)
+## v1.0 — polish plan (the stable stamp)
 
-### 3. Surface expansion
-- MCP tools for sprint/rebalance/optimize/funnel (parity with CLI)
-- `jarvis day --json` machine output for external dashboards
-- Ghostty config recipe + keybind map in contrib/
-
-### 4. Durability
-- Age-encrypted journal git remote with pull-on-start
-- Coverage gates wired into CI workflow
-- Structured error taxonomy for sync failures surfaced in doctor
+1. TUI v2 migration (scoped in v0.9 notes, one focused session)
+2. MCP: sprint/rebalance/optimize tools for full CLI parity; resource subscriptions
+3. Interleaving A/B instrumentation + first report
+4. CI: coverage gate ≥60% on engine/store, race on all packages
+5. Docs pass: EXAMPLES.md with real transcripts, GIF of TUI
+6. Semver tag v1.0.0 + release notes; freeze non-bug changes for 30 days
 
 ## Known approximations (accepted, revisit triggers)
 
