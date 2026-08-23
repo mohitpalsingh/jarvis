@@ -10,6 +10,31 @@ type EmailMessage struct {
 	From    string
 	Subject string
 	Date    time.Time
+	Labels  []string
+}
+
+// MatchesPolicy reports whether the message passes the From allowlist.
+func (m EmailMessage) MatchesPolicy(policy SyncPolicy) bool {
+	if len(policy.FolderInclude) == 0 {
+		return true
+	}
+	from := strings.ToLower(m.From)
+	for _, want := range policy.FolderInclude {
+		if strings.Contains(from, strings.ToLower(want)) {
+			return true
+		}
+	}
+	return false
+}
+
+// HasLabel reports Gmail-label membership (X-GM-LABELS surface as IMAP flags).
+func (m EmailMessage) HasLabel(label string) bool {
+	for _, l := range m.Labels {
+		if strings.EqualFold(l, label) {
+			return true
+		}
+	}
+	return false
 }
 
 type Classification struct {
