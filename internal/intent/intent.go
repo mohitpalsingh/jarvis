@@ -139,6 +139,10 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		a.Week(w)
 	case matches(lower, "stats", "progress"):
 		a.Stats(w)
+	case hasPrefix(lower, "abreport") || lower == "a/b":
+		if err := a.ABReport(w); err != nil {
+			fmt.Fprintf(w, "ab: %v\n", err)
+		}
 	case matches(lower, "scoreboard", "score"):
 		if err := a.Scoreboard(w); err != nil {
 			fmt.Fprintf(w, "scoreboard: %v\n", err)
