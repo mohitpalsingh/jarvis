@@ -184,6 +184,12 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		if err := a.Optimize(w, domain); err != nil {
 			fmt.Fprintf(w, "optimize: %v\n", err)
 		}
+		if hasPrefix(lower, "optimize full") || strings.Contains(lower, "--full") {
+			fmt.Fprintln(w, "\n── phase 2: retention tuning ──")
+			if err := a.Tune(true, w); err != nil {
+				fmt.Fprintf(w, "tune: %v\n", err)
+			}
+		}
 	case hasPrefix(lower, "export"):
 		fields := strings.Fields(stripFirst(line))
 		dest, recipient := "", ""
