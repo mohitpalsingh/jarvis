@@ -29,7 +29,7 @@ func TestExportArchiveContainsItems(t *testing.T) {
 
 	dest := a.Cfg.DataDir + "/../snap.tar.gz"
 	buf.Reset()
-	if err := a.Export(dest, &buf); err != nil {
+	if err := a.Export(dest, "", &buf); err != nil {
 		t.Fatal(err)
 	}
 	raw, err := os.ReadFile(dest)

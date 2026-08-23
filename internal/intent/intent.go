@@ -88,6 +88,14 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		if err := a.Remember(stripFirst(line), w); err != nil {
 			fmt.Fprintf(w, "remember: %v\n", err)
 		}
+	case hasPrefix(lower, "hunt") && (strings.Contains(lower, "analytic") || strings.Contains(lower, "roi")):
+		if err := a.FunnelAnalytics(w); err != nil {
+			fmt.Fprintf(w, "funnel: %v\n", err)
+		}
+	case matches(lower, "funnel", "analytics"):
+		if err := a.FunnelAnalytics(w); err != nil {
+			fmt.Fprintf(w, "funnel: %v\n", err)
+		}
 	case matches(lower, "hunt", "pipeline", "applications", "jobs"):
 		a.Hunt(w)
 	case matches(lower, "sync", "check mail", "pull mail", "sync mail"):
@@ -164,8 +172,32 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 			fmt.Fprintf(w, "optimize: %v\n", err)
 		}
 	case hasPrefix(lower, "export"):
-		if err := a.Export(stripFirst(line), w); err != nil {
+		fields := strings.Fields(stripFirst(line))
+		dest, recipient := "", ""
+		for i := 0; i < len(fields); i++ {
+			if fields[i] == "--age" && i+1 < len(fields) {
+				recipient = fields[i+1]
+				i++
+			} else if dest == "" {
+				dest = fields[i]
+			}
+		}
+		if err := a.Export(dest, recipient, w); err != nil {
 			fmt.Fprintf(w, "export: %v\n", err)
+		}
+	case hasPrefix(lower, "import"):
+		fields := strings.Fields(stripFirst(line))
+		archive, identity := "", ""
+		for i := 0; i < len(fields); i++ {
+			if fields[i] == "--identity" && i+1 < len(fields) {
+				identity = fields[i+1]
+				i++
+			} else if archive == "" {
+				archive = fields[i]
+			}
+		}
+		if err := a.ImportDecrypt(archive, identity, w); err != nil {
+			fmt.Fprintf(w, "import: %v\n", err)
 		}
 	case hasPrefix(lower, "tune"):
 		fields := strings.Fields(lower)

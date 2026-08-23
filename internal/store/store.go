@@ -40,6 +40,14 @@ func Open(root string, sched *engine.Scheduler) (*Store, error) {
 	return s, nil
 }
 
+// Reload re-scans all item files from disk into the in-memory index,
+// replacing current contents. Used after import/restore operations.
+func (s *Store) Reload() error {
+	s.items = map[string]*engine.Item{}
+	s.files = map[string]string{}
+	return s.loadAll()
+}
+
 func (s *Store) loadAll() error {
 	domainsDir := filepath.Join(s.root, "items")
 	entries, err := os.ReadDir(domainsDir)

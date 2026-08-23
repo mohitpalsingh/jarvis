@@ -54,7 +54,7 @@ func Run(a *app.App, force bool, packName string, w io.Writer) error {
 	}
 	fmt.Fprintf(w, "\n%d items seeded from pack %q. Open jarvis and say 'how are we doing today'\n", len(specs), pack.Name)
 	return nil
-}	// Pack is a named seed collection. "personal" preserves the original
+} // Pack is a named seed collection. "personal" preserves the original
 // Mohit-specific pipeline; the rest are generic goal packs for OSS users.
 type Pack struct {
 	Name        string

@@ -119,6 +119,14 @@ See ROADMAP.md for the v0.4 horizon.
 
 See ROADMAP.md for the v0.5 horizon.
 
+## v0.6 additions
+
+- `export <f.tar.gz.age> --age age1...` / `import <f> --identity <key>` — encrypted snapshots via the reference age library
+- `funnel` — weekly pipeline movement, outcome mix, response-latency medians, warm channels
+- doctor --deep integrity audit · seed packs (`seed --pack=personal|faang-dsa|systems`) · OSS module path
+
+See ROADMAP.md for the v0.7 horizon.
+
 ## Development
 
 ```bash

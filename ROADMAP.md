@@ -18,33 +18,36 @@
 - **Reporting depth** — empirical retention curve (recall % by gap-since-last-review) in the weekly report; `scoreboard` command aggregating recall rate, streaks, milestones shipped, funnel state
 - **`export`** — tar.gz snapshot of the entire data dir for machine moves
 
-## v0.5 — horizon
+## v0.6 — shipped (Aug 2026)
 
-### 1. TUI depth
-- Async command execution with spinner states (sync/optimize currently block the input line)
-- Markdown-lite briefing rendering: styled tier colors, headers, inline progress bars
-- Split-pane drill mode: queue left, countdown timer right — grade input unlocks when the timer runs
-- Session transcript auto-journaling
+- **Encrypted export/import** — `export <f.tar.gz.age> --age age1...` end-to-end X25519 encryption via the reference age implementation; `import <file> --identity <key>` restores with path-traversal hardening and live store reload
+- **Funnel analytics** — `funnel` command: weekly movement table, outcome mix, median response latency, warm-channel list
+- **doctor --deep** — frontmatter audit, JSONL self-heal quarantine, referential checks, weights sanity (landed late v0.5)
+- **Seed packs** — `seed --pack=personal|faang-dsa|systems`
+- **OSS-ready module path** — github.com/mohitpalsingh/jarvis; `go install` viable once public
+- Gmail stance unchanged: IMAP app-password auth retained by design
 
-### 2. Scheduler intelligence
-- True FSRS E-M loop: re-reconstruct review chains under fitted weights each round (removes the veteran-card approximation)
-- Per-domain weight sets (math vs dsa memory models differ measurably)
-- Load-aware due shifting: nudge items across days to flatten over-budget forecasts within retention targets
+## v0.7 — horizon
 
-### 3. Live integrations (IMAP-first stance — OAuth stays rejected)
-- Gmail IMAP hardening: folder/label filters, persistent since-cursor, backoff, `X-GM-LABELS` pipeline round-trip over IMAP (no API needed)
-- LinkedIn digest via saved mailbox exports (no scraping, no auth surface)
-- CF/LC/GitHub collectors refreshed inside long-running TUI sessions on a timer
+### 1. Scheduler intelligence
+- True FSRS E-M loop across per-domain fits (re-reconstruct chains under fitted weights each round)
+- Load-aware due shifting surfaced as interactive `rebalance` with diff preview
+- Interleaving policy A/B-tested on your own recall log
 
-### 4. Ecosystem
-- OSS packaging: `go install github.com/mohitpalsingh/jarvis@latest`, homebrew tap, seed packs per goal (FAANG-DSA, systems-mastery, language-learning)
-- Anki `.apkg` import → recall/redo cards with scheduling migration
-- Collector plugin protocol: small external binaries over a line protocol
+### 2. Interface depth
+- Split-pane drill countdowns gated by real elapsed time in plain REPL too
+- macOS notification surface for SLA breaches during long sessions (opt-in)
+- Markdown-lite rendering ported to one-shot output
 
-### 5. Durability
-- `doctor --deep`: frontmatter schema audit, JSONL parse-rate report, cross-file referential checks, weights sanity re-run
-- Encrypted journal/review-history sync target (age or git-crypt)
-- Self-heal: quarantine unparsable items automatically with a repair prompt
+### 3. Ecosystem
+- Anki `.apkg` import → recall cards with FSRS state mapping
+- Collector plugin protocol: external binaries over a line protocol
+- Homebrew tap + release automation on tag
+
+### 4. Durability
+- Encrypted journal sync target (age-encrypted git remote)
+- Fuzz harness for frontmatter/ICS parsers
+- Coverage gates in CI
 
 ## Known approximations (accepted, revisit triggers)
 
