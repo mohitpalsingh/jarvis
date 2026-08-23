@@ -45,9 +45,10 @@
 
 ## v0.9 — horizon
 
-### 1. TUI v2 migration (headline)
-- bubbletea v2.0.9 / bubbles v2.2.0 / lipgloss v2.0.6 are stable — migrate internal/ui: modern key handling (Kitty/Ghostty keyboard protocol), per-window color profiles, cleaner Model API
-- Migration is isolated to internal/ui (+render.go styles); headless bridge tests must survive unchanged
+### 1. TUI v2 migration (headline, scoped and ready)
+- v2 stack confirmed STABLE: charm.land/bubbletea/v2 v2.0.9 · bubbles/v2 v2.2.0 · lipgloss/v2 v2.0.6 (note: vanity paths, NOT github.com/charmbracelet/.../v2)
+- Discovered API deltas from first-pass attempt: `tea.WithAltScreen` removed (option-model changed); viewport.New takes functional options, Width/Height no longer assignable fields; spinner style expects lipgloss/v2 Style; Model interface satisfaction rules differ
+- Isolated to internal/ui + render.go; headless bridge tests are the acceptance gate — one focused session executes it mechanically
 
 ### 2. Learning-science loop closure
 - Interleaving A/B instrumentation: tag review-log entries with session ordering policy, report recall deltas blocked-vs-interleaved once N sessions accumulate
