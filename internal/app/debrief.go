@@ -153,25 +153,28 @@ func sortSlice(n int, less func(i, j int) bool) {
 
 // DebriefFromArgs parses: <company> <round words...> <grade> [missed: a; b]
 func (a *App) DebriefFromArgs(args string, w io.Writer) error {
-	fields := strings.Fields(args)
+	header := strings.TrimSpace(args)
+	missed := []string{}
+	if idx := strings.Index(header, "missed:"); idx >= 0 {
+		for _, t := range strings.Split(header[idx+len("missed:"):], ";") {
+			if tt := strings.TrimSpace(t); tt != "" {
+				missed = append(missed, tt)
+			}
+		}
+		header = strings.TrimSpace(header[:idx])
+	}
+	fields := strings.Fields(header)
 	if len(fields) < 3 {
-		return fmt.Errorf("usage: debrief <company> <round> <grade 1-5> [missed: topic; topic]")
+		return fmt.Errorf("usage: debrief <company> <round> <grade 1-5> [missed: a; b]")
 	}
 	company := fields[0]
 	var grade int
 	if _, err := fmt.Sscanf(fields[len(fields)-1], "%d", &grade); err != nil {
 		return fmt.Errorf("grade must be a number, got %q", fields[len(fields)-1])
 	}
-	middle := strings.Join(fields[1:len(fields)-1], " ")
-	round := middle
-	var missed []string
-	if idx := strings.Index(middle, "missed:"); idx >= 0 {
-		round = strings.TrimSpace(middle[:idx])
-		for _, t := range strings.Split(middle[idx+len("missed:"):], ";") {
-			if tt := strings.TrimSpace(t); tt != "" {
-				missed = append(missed, tt)
-			}
-		}
+	if grade < 1 || grade > 5 {
+		return fmt.Errorf("grade must be 1-5")
 	}
+	round := strings.Join(fields[1:len(fields)-1], " ")
 	return a.DebriefAdd(company, round, grade, missed, "", w)
 }
