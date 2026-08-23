@@ -127,6 +127,16 @@ See ROADMAP.md for the v0.5 horizon.
 
 See ROADMAP.md for the v0.7 horizon.
 
+## v0.7 additions
+
+- Stack audit: latest charm stack, 20–40ms cold starts, Ghostty/zsh-first (completions in `contrib/jarvis.zsh`)
+- Markdown-lite styled one-shot output (NO_COLOR/pipes stay plain)
+- Opt-in SLA notifications (`JARVIS_NOTIFY=1`)
+- Fuzz-hardened frontmatter + ICS parsers (1.9M+ execs)
+- `rebalance` diff/apply due-shifting with retention floors
+
+See ROADMAP.md for the v0.8 horizon.
+
 ## Development
 
 ```bash

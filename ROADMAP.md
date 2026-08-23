@@ -27,27 +27,35 @@
 - **OSS-ready module path** — github.com/mohitpalsingh/jarvis; `go install` viable once public
 - Gmail stance unchanged: IMAP app-password auth retained by design
 
-## v0.7 — horizon
+## v0.7 — shipped (Aug 2026)
 
-### 1. Scheduler intelligence
-- True FSRS E-M loop across per-domain fits (re-reconstruct chains under fitted weights each round)
-- Load-aware due shifting surfaced as interactive `rebalance` with diff preview
-- Interleaving policy A/B-tested on your own recall log
+- **Stack audit** — bubbletea 1.3.10 / lipgloss 1.1.0 / bubbles 1.0.0 all latest-stable; 20–40ms cold start; Ghostty-ready (lipgloss auto profile, no forced color); zsh completions in `contrib/`
+- **Markdown-lite one-shot output** — styled briefings in terminal one-shots; NO_COLOR and pipes stay plain
+- **SLA notifications** — opt-in (`JARVIS_NOTIFY=1`) macOS banners via osascript on tier-3 breaches, injectable + tested
+- **Fuzz harnesses** — frontmatter and ICS parsers, 1.9M+ execs crash-free
+- **rebalance verified** — diff/apply due-shifting with retention floors shipped late v0.6; REPL drill gating documented as deliberate soft-confirm divergence from TUI hard-gate
 
-### 2. Interface depth
-- Split-pane drill countdowns gated by real elapsed time in plain REPL too
-- macOS notification surface for SLA breaches during long sessions (opt-in)
-- Markdown-lite rendering ported to one-shot output
+## v0.8 — horizon
+
+### 1. TUI v2 migration
+- Track charmbracelet/bubbletea v2 beta → stable: modern key handling (Kitty/Ghostty keyboard protocol), better color profiles, cleaner API — adopt the moment it tags stable
+- Async long-command spinners already exist; add progress streaming for optimize rounds
+- Mouse support for queue selection
+
+### 2. Scheduler intelligence
+- Interleaving A/B: run blocked vs interleaved weeks, compare recall curves from your own log
+- Per-domain retention auto-tuning folded into `optimize` (one command fits weights + retention together)
+- Exam-sprint mode: temporarily raise retention targets for event domains
 
 ### 3. Ecosystem
-- Anki `.apkg` import → recall cards with FSRS state mapping
-- Collector plugin protocol: external binaries over a line protocol
-- Homebrew tap + release automation on tag
+- Anki `.apkg` import (sqlite read, deck→domain mapping, FSRS state seeding)
+- Collector plugin protocol: external binaries over line protocol feeding `metrics`
+- Release automation: goreleaser on tag, homebrew tap
 
-### 4. Durability
-- Encrypted journal sync target (age-encrypted git remote)
-- Fuzz harness for frontmatter/ICS parsers
-- Coverage gates in CI
+### 4. Durability & reach
+- Encrypted journal sync target (age-encrypted git remote, pull on start)
+- CI with coverage gates + race detector on every package
+- Shell integration: prompt-segment (powerlevel10k) showing due count + floor streak
 
 ## Known approximations (accepted, revisit triggers)
 
