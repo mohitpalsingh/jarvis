@@ -203,7 +203,7 @@ var (
 	styleRule   = lipgloss.NewStyle().Faint(true).Render(strings.Repeat("─", 40))
 )
 
-const tuiVersion = "v0.4 · deterministic core · AI optional"
+const tuiVersion = "v1.0 · deterministic core · AI optional"
 
 type tuiModel struct {
 	app      *app.App

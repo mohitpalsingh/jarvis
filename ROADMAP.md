@@ -58,6 +58,17 @@
 5. Docs pass: EXAMPLES.md with real transcripts, GIF of TUI
 6. Semver tag v1.0.0 + release notes; freeze non-bug changes for 30 days
 
+## v1.0 status (Aug 2026)
+
+Shipped in this release: MCP full CLI parity · A/B interleaving report · CI coverage gates (engine ≥70%, store ≥45%) · EXAMPLES.md · release notes.
+Deferred to v1.1 with explicit rationale: **TUI v2 migration** — first attempt revealed v2 changes the rendering CONTRACT (`View() tea.View` struct replaces `View() string`; alt-screen via View flags; key input as KeyPressMsg). That is a dedicated session against a real terminal, not something to stamp "stable" unverified. Current v1 stack is latest-stable and fully tested; migration is mechanical once scheduled.
+
+## v1.1 — immediate next
+
+- Execute the scoped bubbletea-v2 migration (acceptance: headless bridge tests pass unchanged + real-terminal smoke in Ghostty)
+- MCP resource subscriptions (push on state change)
+- Split-pane drill timer in REPL parity mode
+
 ## Known approximations (accepted, revisit triggers)
 
 - Optimizer replay restarts items whose logs begin mid-history as new cards — veteran cards get init-stability predictions for their first logged interval. Revisit when `ReviewEntry` carries pre-review state.
