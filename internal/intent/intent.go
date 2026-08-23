@@ -147,6 +147,19 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		if err := a.Metrics(w); err != nil {
 			fmt.Fprintf(w, "metrics: %v\n", err)
 		}
+	case hasPrefix(lower, "sprint"):
+		switch {
+		case hasPrefix(lower, "sprint start"):
+			if err := a.SprintStart(stripFirst(stripFirst(line)), w); err != nil {
+				fmt.Fprintf(w, "sprint: %v\n", err)
+			}
+		case hasPrefix(lower, "sprint stop") || hasPrefix(lower, "sprint off"):
+			if err := a.SprintStop(w); err != nil {
+				fmt.Fprintf(w, "sprint: %v\n", err)
+			}
+		default:
+			a.SprintStatus(w)
+		}
 	case matches(lower, "doctor", "checkup"):
 		deep, fix := false, false
 		for _, f := range strings.Fields(lower)[1:] {
