@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync/atomic"
@@ -160,6 +161,16 @@ func (a *App) Briefing(w io.Writer) {
 	a.NotifyIfConfigured()
 	in := a.renderBriefing(w)
 	a.journalSection("briefing", fmt.Sprintf("%d due · %d committed min", in.Snap.UsedMinutes+len(in.Snap.Slipped), in.Snap.UsedMinutes))
+	a.writePromptCache(in.Snap, a.streaks())
+}
+
+// writePromptCache feeds the contrib/jarvis-prompt.zsh segment without
+// invoking the binary from the shell.
+func (a *App) writePromptCache(snap *engine.Snapshot, st brief.Streaks) {
+	cache := filepath.Join(os.TempDir(), "jarvis-prompt")
+	due := len(snap.Queue)
+	content := fmt.Sprintf("%d|%d", due, st.Floor)
+	_ = os.WriteFile(cache, []byte(content), 0o644)
 }
 
 // renderBriefing composes the briefing without side effects; Briefing wraps

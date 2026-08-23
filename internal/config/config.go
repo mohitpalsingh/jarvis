@@ -30,6 +30,7 @@ type Config struct {
 	AIBaseURL string
 	AIAPIKey  string
 	Notify    string
+	PluginsDir string
 	AIModel   string
 }
 
@@ -75,6 +76,7 @@ func Load() (*Config, error) {
 		AIAPIKey:         values["JARVIS_AI_API_KEY"],
 		Notify:           firstNonEmpty(values["JARVIS_NOTIFY"], "0"),
 		AIModel:          values["JARVIS_AI_MODEL"],
+		PluginsDir:       firstNonEmpty(values["JARVIS_PLUGINS_DIR"], filepath.Join(values["JARVIS_DATA_DIR"], "plugins")),
 	}
 	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {
 		return nil, fmt.Errorf("data dir: %w", err)
