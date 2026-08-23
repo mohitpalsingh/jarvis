@@ -29,6 +29,7 @@ type App struct {
 	Mail       sync.MailClient
 	FileLock   *lock.FileLock
 	AlertBell  bool
+	Notifier   Notifier
 	inSession  atomic.Int32
 	drill      drillTracker
 	Now        func() time.Time
@@ -152,6 +153,7 @@ func (a *App) snapshot() *engine.Snapshot {
 }
 
 func (a *App) Briefing(w io.Writer) {
+	a.NotifyIfConfigured()
 	in := a.renderBriefing(w)
 	a.journalSection("briefing", fmt.Sprintf("%d due · %d committed min", in.Snap.UsedMinutes+len(in.Snap.Slipped), in.Snap.UsedMinutes))
 }

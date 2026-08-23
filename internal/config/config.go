@@ -29,6 +29,7 @@ type Config struct {
 
 	AIBaseURL string
 	AIAPIKey  string
+	Notify    string
 	AIModel   string
 }
 

@@ -32,6 +32,41 @@ func StdoutIsTerminal() bool {
 	return term.IsTerminal(int(os.Stdout.Fd()))
 }
 
+// styledWriter applies MarkdownLite styling line-by-line for terminal
+// one-shot output. NO_COLOR or non-terminals bypass it entirely.
+type styledWriter struct {
+	w   io.Writer
+	buf strings.Builder
+}
+
+func (s *styledWriter) Write(p []byte) (int, error) {
+	s.buf.Write(p)
+	for {
+		str := s.buf.String()
+		i := strings.LastIndexByte(str, '\n')
+		if i < 0 {
+			break
+		}
+		chunk := str[:i+1]
+		rest := str[i+1:]
+		s.buf.Reset()
+		s.buf.WriteString(rest)
+		if _, err := io.WriteString(s.w, MarkdownLite(strings.TrimRight(chunk, "\n"))+"\n"); err != nil {
+			return len(p), err
+		}
+	}
+	return len(p), nil
+}
+
+// OutputWriter returns the writer one-shot mode should use: styled when
+// attached to a terminal without NO_COLOR, plain otherwise.
+func OutputWriter(w io.Writer) io.Writer {
+	if os.Getenv("NO_COLOR") != "" || !StdoutIsTerminal() {
+		return w
+	}
+	return &styledWriter{w: w}
+}
+
 // sessionBridge converts submitted TUI lines into the blocking io.Reader that
 // interactive sessions consume. Never blocks the UI event loop: Send drops
 // (and reports) when the buffer is full; Close makes Read return io.EOF so
