@@ -31,11 +31,14 @@ func (a *App) Review(w io.Writer, input *bufio.Reader) error {
 	fmt.Fprintf(w, "review session · %d items · grades: 1 fail / 2 hard / 3 pass / 4 easy\n\n", len(due))
 	for idx, item := range due {
 		shownAt := a.Now()
-		fmt.Fprintf(w, "[%d/%d] %s [%s]", idx+1, len(due), item.Title, item.Domain)
+		fmt.Fprintf(w, "[%d/%d] %s [%s/%s]", idx+1, len(due), item.Title, item.Domain, item.Type)
 		if item.Type == engine.TypeRedo && item.EstMinutes > 0 {
 			fmt.Fprintf(w, " · est %dm — produce it from a blank file", item.EstMinutes)
 		}
 		fmt.Fprintln(w)
+		if item.Type == engine.TypeRedo && item.EstMinutes > 0 {
+			a.SetDrill(item)
+		}
 		if item.Body != "" {
 			fmt.Fprintf(w, "%s\n", indent(item.Body))
 		}
@@ -49,6 +52,7 @@ func (a *App) Review(w io.Writer, input *bufio.Reader) error {
 		g, err := parseGrade(line)
 		if err != nil {
 			fmt.Fprintf(w, "skipped (%v)\n", err)
+			a.ClearDrill()
 			continue
 		}
 		if g >= engine.GradeGood && !a.confirmRedoEffort(item, shownAt, w, func() (string, bool) {
@@ -61,6 +65,7 @@ func (a *App) Review(w io.Writer, input *bufio.Reader) error {
 			fmt.Fprintln(w, "downgraded to hard")
 			g = engine.GradeHard
 		}
+		a.ClearDrill()
 		if err := a.applyGrade(item, g, w); err != nil {
 			return err
 		}

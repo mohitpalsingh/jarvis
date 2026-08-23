@@ -196,19 +196,24 @@ func (a *App) Cram(name string, w io.Writer, readLine func() (string, bool)) err
 	for idx, fe := range entries {
 		item := fe.Item
 		shownAt := a.Now()
-		fmt.Fprintf(w, "[%d/%d] %s [%s] · predicted %.0f%% at event\n", idx+1, len(entries), item.Title, item.Domain, fe.Retrievability*100)
+		fmt.Fprintf(w, "[%d/%d] %s [%s/%s] · predicted %.0f%% at event\n", idx+1, len(entries), item.Title, item.Domain, item.Type, fe.Retrievability*100)
+		if item.Type == engine.TypeRedo && item.EstMinutes > 0 {
+			a.SetDrill(item)
+		}
 		if item.Body != "" {
 			fmt.Fprintf(w, "%s\n", indent(item.Body))
 		}
 		fmt.Fprint(w, "grade: ")
 		line, ok := readLine()
 		if !ok {
+			a.ClearDrill()
 			fmt.Fprintf(w, "\ninput closed — stopping session (%d/%d graded)\n", graded, len(entries))
 			return nil
 		}
 		g, err := parseGrade(line)
 		if err != nil {
 			fmt.Fprintf(w, "skipped\n")
+			a.ClearDrill()
 			continue
 		}
 		if g >= engine.GradeGood && !a.confirmRedoEffort(item, shownAt, w, func() (string, bool) {
@@ -217,6 +222,7 @@ func (a *App) Cram(name string, w io.Writer, readLine func() (string, bool)) err
 			g = engine.GradeHard
 			fmt.Fprintln(w, "downgraded to hard (fast pass)")
 		}
+		a.ClearDrill()
 		if err := a.applyGrade(item, g, w); err != nil {
 			return err
 		}

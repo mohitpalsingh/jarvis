@@ -8,7 +8,9 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
+	"github.com/charmbracelet/bubbles/spinner"
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
@@ -141,6 +143,9 @@ type (
 	sessionChunkMsg struct{ text string }
 )
 
+// tickMsg drives the spinner and drill-countdown refresh cadence.
+type tickMsg struct{ at time.Time }
+
 var (
 	styleTitle  = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("15")).Background(lipgloss.Color("62")).Padding(0, 1)
 	styleFaint  = lipgloss.NewStyle().Faint(true)
@@ -157,11 +162,17 @@ type tuiModel struct {
 	writer   *sessionWriter
 	viewport viewport.Model
 	input    textinput.Model
+	spin     spinner.Model
 	blocks   []string
 	busy     bool
 	width    int
 	height   int
 	ready    bool
+
+	// session transcript tracking (auto-journaling)
+	sessionActive  bool
+	sessionStarted time.Time
+	sessionLines   []string
 }
 
 func newTUIModel(a *app.App) tuiModel {
@@ -171,6 +182,8 @@ func newTUIModel(a *app.App) tuiModel {
 	ti.Focus()
 	ti.CharLimit = 512
 
+	sp := spinner.New(spinner.WithSpinner(spinner.Dot), spinner.WithStyle(stylePrompt))
+
 	var boot strings.Builder
 	a.Briefing(&boot)
 
@@ -179,8 +192,15 @@ func newTUIModel(a *app.App) tuiModel {
 		router: &intent.Router{App: a},
 		bridge: newSessionBridge(),
 		input:  ti,
-		blocks: []string{boot.String()},
+		spin:   sp,
+		blocks: []string{MarkdownLite(boot.String())},
 	}
+}
+
+// tick emits once per second; it keeps the spinner spinning and the drill
+// countdown live while anything is in flight, and stops itself when idle.
+func tick() tea.Cmd {
+	return tea.Tick(time.Second, func(at time.Time) tea.Msg { return tickMsg{at} })
 }
 
 // TUI runs the bubbletea program. Alt-screen keeps the user's scrollback.
@@ -194,10 +214,42 @@ func TUI(a *app.App) error {
 	return nil
 }
 
-func (m tuiModel) Init() tea.Cmd { return nil }
+func (m tuiModel) Init() tea.Cmd { return tick() }
+
+// trackSession observes session-boundary transitions for auto-journaling.
+func (m *tuiModel) trackSession(cmds *[]tea.Cmd) {
+	in := m.app.InSession()
+	switch {
+	case in && !m.sessionActive:
+		m.sessionActive = true
+		m.sessionStarted = time.Now()
+		m.sessionLines = nil
+	case !in && m.sessionActive:
+		m.sessionActive = false
+		dur := time.Since(m.sessionStarted).Round(time.Second)
+		entries := len(m.sessionLines)
+		m.app.JournalSession(entries, dur)
+		note := styleFaint.Render(fmt.Sprintf("  ✎ session journaled (%d interactions, %s)", entries, dur))
+		m.addBlock(note)
+		*cmds = append(*cmds, tick())
+	}
+}
 
 func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var cmds []tea.Cmd
+	m.trackSession(&cmds)
+
 	switch msg := msg.(type) {
+	case tickMsg:
+		if m.busy || m.app.InSession() {
+			cmds = append(cmds, m.spin.Tick, tick())
+		}
+		return m, tea.Batch(cmds...)
+
+	case spinner.TickMsg:
+		m.spin, _ = m.spin.Update(msg)
+		return m, tea.Batch(cmds...)
+
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		vpHeight := msg.Height - 4
@@ -213,13 +265,13 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.input.Width = msg.Width - 6
 		m.ready = true
 		m.syncViewport()
-		return m, nil
+		return m, tea.Batch(cmds...)
 
 	case sessionChunkMsg:
 		if strings.TrimSpace(msg.text) != "" {
 			m.addBlock(strings.TrimRight(msg.text, "\n"))
 		}
-		return m, nil
+		return m, tea.Batch(cmds...)
 
 	case lineDoneMsg:
 		m.busy = false
@@ -227,7 +279,7 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if strings.TrimSpace(msg.output) != "" {
 			m.addBlock(strings.TrimRight(msg.output, "\n"))
 		}
-		return m, nil
+		return m, tea.Batch(cmds...)
 
 	case tea.KeyMsg:
 		switch msg.Type {
@@ -249,26 +301,43 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			case "exit", "quit", ":q", "q":
 				return m, tea.Quit
 			}
+			// Split-pane drill gating: grade answers stay locked until the
+			// estimate timer runs out (esc aborts the session).
+			if state, active := m.app.ActiveDrill(); active && m.app.InSession() && isGradeLine(line) {
+				left := state.Remaining(time.Now())
+				if left > 0 {
+					m.addBlock(styleRule)
+					m.addBlock(stylePrompt.Render("❯ " + line))
+					m.addBlock(styleWarnHdr.Render(
+						fmt.Sprintf("  ⏳ %s remaining on the %dm timer — grading unlocks then",
+							left.Round(time.Second), state.EstMin)))
+					m.input.SetValue("")
+					return m, nil
+				}
+			}
 			m.addBlock(styleRule)
 			m.addBlock(stylePrompt.Render("❯ " + line))
 			m.input.SetValue("")
 			if m.app.InSession() {
+				m.sessionLines = append(m.sessionLines, line)
 				if !m.bridge.Send(line) {
 					m.addBlock(styleFaint.Render("  ⚠ session buffer full — line dropped"))
 				}
 				return m, nil
 			}
 			m.busy = true
-			return m, runLine(m.app, m.router, line, m.bridge, m.writer)
+			cmds = append(cmds, runLine(m.app, m.router, line, m.bridge, m.writer), tick())
+			return m, tea.Batch(cmds...)
 		}
 	}
 
 	var cmd tea.Cmd
 	m.input, cmd = m.input.Update(msg)
+	cmds = append(cmds, cmd)
 	if m.ready {
 		m.viewport, _ = m.viewport.Update(msg)
 	}
-	return m, cmd
+	return m, tea.Batch(cmds...)
 }
 
 func runLine(a *app.App, r *intent.Router, line string, bridge *sessionBridge, sw *sessionWriter) tea.Cmd {
@@ -302,10 +371,80 @@ func (m tuiModel) View() string {
 		Render(m.viewport.View())
 	status := "idle"
 	if m.busy || m.app.InSession() {
-		status = "working…"
+		status = m.spin.View() + " working…"
 	}
 	header := lipgloss.NewStyle().Width(m.width).Align(lipgloss.Center).
 		Render(styleTitle.Render(" jarvis ") + styleFaint.Render("  "+tuiVersion))
 	footer := styleFaint.Render(fmt.Sprintf(" %s  [enter] send · esc abort session · ctrl+c quit", status))
+
+	// Split-pane drill mode: session transcript left, countdown right.
+	if m.app.InSession() {
+		leftWidth := m.width * 3 / 5
+		if leftWidth < 30 {
+			leftWidth = 30
+		}
+		rightWidth := m.width - leftWidth - 3
+		if rightWidth < 20 {
+			rightWidth = 20
+		}
+		left := lipgloss.NewStyle().Width(leftWidth).Height(m.viewport.Height).Render(body)
+		right := m.drillPane(rightWidth, m.viewport.Height)
+		return lipgloss.JoinVertical(lipgloss.Left, header,
+			lipgloss.JoinHorizontal(lipgloss.Top, left, right), m.input.View(), footer)
+	}
 	return lipgloss.JoinVertical(lipgloss.Left, header, body, m.input.View(), footer)
+}
+
+// drillPane renders the right-hand countdown panel of split-pane drill mode.
+func (m tuiModel) drillPane(width, height int) string {
+	var lines []string
+	if state, active := m.app.ActiveDrill(); active {
+		elapsed := time.Since(state.Started).Round(time.Second)
+		budget := time.Duration(state.EstMin) * time.Minute
+		left := state.Remaining(time.Now())
+		head := styleWarnHdr.Render(" ⏱ DRILL")
+		lines = append(lines, head, "")
+		lines = append(lines, wrap(state.Title, width-2)...)
+		lines = append(lines, "")
+		if left > 0 {
+			lines = append(lines, styleDue.Render(fmt.Sprintf("  %s remaining", left)))
+			lines = append(lines, "  "+bar(int(elapsed/time.Minute), int(budget/time.Minute), fmt.Sprintf("%dm/%dm", int(elapsed/time.Minute), int(budget/time.Minute))))
+			lines = append(lines, "", styleFaint.Render("  grading unlocks when"))
+			lines = append(lines, styleFaint.Render("  the timer runs out"))
+		} else {
+			lines = append(lines, styleUpcoming.Render("  timer done — grade now"))
+			lines = append(lines, "  "+bar(int(budget/time.Minute), int(budget/time.Minute), fmt.Sprintf("%dm/%dm", int(budget/time.Minute), int(budget/time.Minute))))
+		}
+	} else {
+		lines = append(lines, styleFaint.Render(" session in progress"), "",
+			styleFaint.Render(" answer prompts on the left."), styleFaint.Render(" esc aborts."))
+	}
+	content := lipgloss.JoinVertical(lipgloss.Left, lines...)
+	return lipgloss.NewStyle().
+		Width(width).
+		Height(height).
+		BorderStyle(lipgloss.NormalBorder()).
+		BorderLeft(true).
+		Render(content)
+}
+
+func wrap(s string, width int) []string {
+	if width < 8 {
+		width = 8
+	}
+	words := strings.Fields(s)
+	if len(words) == 0 {
+		return []string{""}
+	}
+	var out []string
+	cur := " " + words[0]
+	for _, w := range words[1:] {
+		if len(cur)+1+len(w) > width {
+			out = append(out, cur)
+			cur = " " + w
+			continue
+		}
+		cur += " " + w
+	}
+	return append(out, cur)
 }

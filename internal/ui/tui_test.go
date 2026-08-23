@@ -6,9 +6,100 @@ import (
 	"testing"
 	"time"
 
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+
 	"jarvis/internal/app"
 	"jarvis/internal/config"
+	"jarvis/internal/engine"
 )
+
+func TestMarkdownLiteStylesHeadersAndBars(t *testing.T) {
+	lipgloss.SetColorProfile(0) // deterministic ANSI-free assertions
+	in := "UPCOMING ACTIONS\n ◦ Mon 18:00 — callback\n→ Derive attention 30m\n80/90 min committed\nWORKLOAD ⚠ 2 days over"
+	out := MarkdownLite(in)
+	if strings.Contains(out, "\x1b[") == false && lipgloss.ColorProfile() != 0 {
+		t.Log("no ANSI in output; styles may be no-op — acceptable")
+	}
+	for _, want := range []string{"UPCOMING ACTIONS", "Derive attention", "min committed"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("markdown-lite lost %q:\n%s", want, out)
+		}
+	}
+	if !strings.Contains(out, "░") || !strings.Contains(out, "█") {
+		t.Errorf("progress bar not rendered for '80/90 min':\n%s", out)
+	}
+}
+
+func TestIsGradeLine(t *testing.T) {
+	for _, s := range []string{"1", "2", "3", "4", "good", "HARD", "again", "easy", "fail", "pass"} {
+		if !isGradeLine(s) {
+			t.Errorf("%q should be a grade line", s)
+		}
+	}
+	for _, s := range []string{"", "y", "hint", "12", "grade me"} {
+		if isGradeLine(s) {
+			t.Errorf("%q should not be a grade line", s)
+		}
+	}
+}
+
+func TestDrillGatingBlocksEarlyGrades(t *testing.T) {
+	a := newTUITestApp(t)
+	item := a.Sched.NewItem(engine.TypeRedo, "dsa", "LC 208 trie rebuild", "", 24*60, a.Now()) // 24h estimate stays live vs real clock
+	a.EnterSession()
+	defer a.ExitSession()
+	a.SetDrill(item)
+
+	m := newTUIModel(a)
+	m.width, m.height, m.ready = 100, 30, true
+
+	// A grade submitted while the timer runs must NOT reach the bridge and
+	// must surface the countdown warning.
+	before := len(m.blocks)
+	next, _ := m.Update(teaKeyEnter(&m, "3"))
+	m = next.(tuiModel)
+	if m.bridgeHasPending() {
+		t.Fatal("early grade was bridged into the session despite the timer")
+	}
+	got := strings.Join(m.blocks[before:], "\n")
+	if !strings.Contains(got, "grading unlocks") || !strings.Contains(got, "remaining") {
+		t.Fatalf("missing timer warning:\n%s", got)
+	}
+
+	// Non-grade lines still bridge (hints etc).
+	n2, _ := m.Update(teaKeyEnter(&m, "y"))
+	m2 := n2.(tuiModel)
+	if !m2.bridgeHasPending() {
+		t.Fatal("non-grade session input should pass through")
+	}
+
+	// Once the estimate clock is exhausted (zero-budget drill clamps
+	// Remaining to 0), grades unlock.
+	noTimer := a.Sched.NewItem(engine.TypeRedo, "dsa", "untimed card", "", 0, a.Now())
+	a.SetDrill(noTimer)
+	n3, _ := m2.Update(teaKeyEnter(&m2, "3"))
+	m3 := n3.(tuiModel)
+	if !m3.bridgeHasPending() {
+		t.Fatal("grade after timer expiry should unlock")
+	}
+}
+
+// teaKeyEnter sets the input value and returns the Enter key message.
+func teaKeyEnter(m *tuiModel, line string) tea.KeyMsg {
+	m.input.SetValue(line)
+	return tea.KeyMsg{Type: tea.KeyEnter}
+}
+
+// bridgeHasPending reports whether the bridge holds an undelivered line.
+func (m tuiModel) bridgeHasPending() bool {
+	select {
+	case <-m.bridge.ch:
+		return true
+	default:
+		return false
+	}
+}
 
 func newTUITestApp(t *testing.T) *app.App {
 	t.Helper()

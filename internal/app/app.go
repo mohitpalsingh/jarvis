@@ -30,6 +30,7 @@ type App struct {
 	FileLock   *lock.FileLock
 	AlertBell  bool
 	inSession  atomic.Int32
+	drill      drillTracker
 	Now        func() time.Time
 }
 
@@ -196,6 +197,12 @@ func (a *App) renderBriefing(w io.Writer) brief.Input {
 
 func (a *App) journalSection(section, content string) {
 	a.Brain.AppendJournal(a.Now(), section, content)
+}
+
+// JournalSession records a TUI session transcript summary in the daily
+// journal (v0.5: session transcript auto-journaling).
+func (a *App) JournalSession(entries int, dur time.Duration) {
+	a.journalSection("session", fmt.Sprintf("interactive session · %d interactions · %s", entries, dur))
 }
 
 func (a *App) WhatNow(w io.Writer) {
