@@ -6,7 +6,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"sync/atomic"
