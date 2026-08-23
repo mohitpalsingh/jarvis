@@ -35,27 +35,34 @@
 - **Fuzz harnesses** — frontmatter and ICS parsers, 1.9M+ execs crash-free
 - **rebalance verified** — diff/apply due-shifting with retention floors shipped late v0.6; REPL drill gating documented as deliberate soft-confirm divergence from TUI hard-gate
 
-## v0.8 — horizon
+## v0.8 — shipped (Aug 2026)
 
-### 1. TUI v2 migration
-- Track charmbracelet/bubbletea v2 beta → stable: modern key handling (Kitty/Ghostty keyboard protocol), better color profiles, cleaner API — adopt the moment it tags stable
-- Async long-command spinners already exist; add progress streaming for optimize rounds
-- Mouse support for queue selection
+- **Exam-sprint mode** — `sprint start <event>` raises retention +5% (clamped 0.95) for event domains, auto-expires at the event date; `sprint stop` restores
+- **`optimize --full`** — weight fitting + retention tuning in one pass
+- **Anki import** — `anki <deck.apkg> --domain math`: pure-Go sqlite read of collection.anki2, notes → recall cards, anki tags carried over
+- **Plugin collector protocol** — executable files in `data/plugins/` feed `metrics` over a tab-separated line protocol, sandboxed by timeout
+- **Release engineering** — Makefile (build/test/race/smoke/install), GitHub Actions CI (build+vet+fmt+test+race), p10k prompt segment (`contrib/jarvis-prompt.zsh`) fed by a session cache
 
-### 2. Scheduler intelligence
-- Interleaving A/B: run blocked vs interleaved weeks, compare recall curves from your own log
-- Per-domain retention auto-tuning folded into `optimize` (one command fits weights + retention together)
-- Exam-sprint mode: temporarily raise retention targets for event domains
+## v0.9 — horizon
 
-### 3. Ecosystem
-- Anki `.apkg` import (sqlite read, deck→domain mapping, FSRS state seeding)
-- Collector plugin protocol: external binaries over line protocol feeding `metrics`
-- Release automation: goreleaser on tag, homebrew tap
+### 1. TUI v2 migration (headline)
+- bubbletea v2.0.9 / bubbles v2.2.0 / lipgloss v2.0.6 are stable — migrate internal/ui: modern key handling (Kitty/Ghostty keyboard protocol), per-window color profiles, cleaner Model API
+- Migration is isolated to internal/ui (+render.go styles); headless bridge tests must survive unchanged
 
-### 4. Durability & reach
-- Encrypted journal sync target (age-encrypted git remote, pull on start)
-- CI with coverage gates + race detector on every package
-- Shell integration: prompt-segment (powerlevel10k) showing due count + floor streak
+### 2. Learning-science loop closure
+- Interleaving A/B instrumentation: tag review-log entries with session ordering policy, report recall deltas blocked-vs-interleaved once N sessions accumulate
+- FSRS E-M across per-domain fits with shared-shape regularization
+- Workload-aware scheduling inside the scheduler itself (rebalance proposals computed at queue-build time)
+
+### 3. Surface expansion
+- MCP tools for sprint/rebalance/optimize/funnel (parity with CLI)
+- `jarvis day --json` machine output for external dashboards
+- Ghostty config recipe + keybind map in contrib/
+
+### 4. Durability
+- Age-encrypted journal git remote with pull-on-start
+- Coverage gates wired into CI workflow
+- Structured error taxonomy for sync failures surfaced in doctor
 
 ## Known approximations (accepted, revisit triggers)
 

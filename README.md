@@ -137,6 +137,16 @@ See ROADMAP.md for the v0.7 horizon.
 
 See ROADMAP.md for the v0.8 horizon.
 
+## v0.8 additions
+
+- `sprint start <event>` / `sprint stop` — exam-sprint retention boost, auto-expiry
+- `optimize --full` — weights + retention in one pass
+- `anki <deck.apkg> --domain dsa` — import Anki decks as recall cards
+- Plugin collectors: drop executables in data/plugins/, they feed `metrics`
+- Makefile + GitHub Actions CI + p10k prompt segment in contrib/
+
+See ROADMAP.md for the v0.9 horizon (TUI v2 migration headline).
+
 ## Development
 
 ```bash
