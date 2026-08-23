@@ -1,0 +1,17 @@
+name: coverage
+on: [push]
+jobs:
+  gate:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.27' }
+      - name: engine coverage >= 70%
+        run: |
+          go test ./internal/engine/ -coverprofile=/tmp/e.out >/dev/null
+          go tool cover -func=/tmp/e.out | tail -1 | awk '{exit ($3+0 >= 70.0) ? 0 : 1}'
+      - name: store coverage >= 45%
+        run: |
+          go test ./internal/store/ -coverprofile=/tmp/s.out >/dev/null
+          go tool cover -func=/tmp/s.out | tail -1 | awk '{exit ($3+0 >= 45.0) ? 0 : 1}'
