@@ -190,6 +190,20 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 				fmt.Fprintf(w, "tune: %v\n", err)
 			}
 		}
+	case hasPrefix(lower, "anki"):
+		fields := strings.Fields(stripFirst(line))
+		domain, path := "dsa", ""
+		for i := 0; i < len(fields); i++ {
+			if fields[i] == "--domain" && i+1 < len(fields) {
+				domain = fields[i+1]
+				i++
+			} else if path == "" {
+				path = fields[i]
+			}
+		}
+		if err := a.AnkiImport(path, domain, 500, w); err != nil {
+			fmt.Fprintf(w, "anki: %v\n", err)
+		}
 	case hasPrefix(lower, "export"):
 		fields := strings.Fields(stripFirst(line))
 		dest, recipient := "", ""
