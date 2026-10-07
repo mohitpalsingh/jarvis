@@ -1,0 +1,827 @@
+[
+  {
+    "path": "../interview-prep/chunks/README.md",
+    "title": "Interview Prep Chunks",
+    "mtime_ms": 1774978461366
+  },
+  {
+    "path": "../interview-prep/chunks/b01-ownership-failure.md",
+    "title": "Chunk B01 — Ownership + Failure",
+    "mtime_ms": 1774979303000
+  },
+  {
+    "path": "../interview-prep/chunks/b02-impact-collaboration.md",
+    "title": "Chunk B02 — Impact + Collaboration",
+    "mtime_ms": 1774979338531
+  },
+  {
+    "path": "../interview-prep/chunks/b03-growth-integrity.md",
+    "title": "Chunk B03 — Growth + Integrity",
+    "mtime_ms": 1774979388109
+  },
+  {
+    "path": "../interview-prep/chunks/chunk-template.md",
+    "title": "Chunk XX — [Topic]",
+    "mtime_ms": 1774978474669
+  },
+  {
+    "path": "../interview-prep/chunks/d01-dp-1d-basics.md",
+    "title": "Chunk D01 — 1D DP Basics",
+    "mtime_ms": 1774978841059
+  },
+  {
+    "path": "../interview-prep/chunks/d02-dp-kadane.md",
+    "title": "Chunk D02 — Kadane's \u0026 Subarray DP",
+    "mtime_ms": 1774978858512
+  },
+  {
+    "path": "../interview-prep/chunks/d03-dp-knapsack.md",
+    "title": "Chunk D03 — 0/1 Knapsack",
+    "mtime_ms": 1774978876879
+  },
+  {
+    "path": "../interview-prep/chunks/d04-dp-unbounded.md",
+    "title": "Chunk D04 — Unbounded Knapsack \u0026 Coin Change",
+    "mtime_ms": 1774978895443
+  },
+  {
+    "path": "../interview-prep/chunks/d05-dp-strings-lcs.md",
+    "title": "Chunk D05 — DP on Strings: LCS \u0026 Edit Distance",
+    "mtime_ms": 1774978913810
+  },
+  {
+    "path": "../interview-prep/chunks/d06-dp-strings-palindrome.md",
+    "title": "Chunk D06 — DP on Strings: Palindromes",
+    "mtime_ms": 1774978933101
+  },
+  {
+    "path": "../interview-prep/chunks/d07-dp-2d-grid.md",
+    "title": "Chunk D07 — 2D Grid DP",
+    "mtime_ms": 1774978871839
+  },
+  {
+    "path": "../interview-prep/chunks/d08-dp-intervals.md",
+    "title": "Chunk D08 — Interval DP",
+    "mtime_ms": 1774978895789
+  },
+  {
+    "path": "../interview-prep/chunks/d09-dp-trees.md",
+    "title": "Chunk D09 — DP on Trees",
+    "mtime_ms": 1774978922624
+  },
+  {
+    "path": "../interview-prep/chunks/d10-dp-bitmask.md",
+    "title": "Chunk D10 — Bitmask DP",
+    "mtime_ms": 1774978947665
+  },
+  {
+    "path": "../interview-prep/chunks/d11-dp-lis.md",
+    "title": "Chunk D11 — Longest Increasing Subsequence",
+    "mtime_ms": 1774978971156
+  },
+  {
+    "path": "../interview-prep/chunks/d12-dp-state-machine.md",
+    "title": "Chunk D12 — State Machine DP (Stock Problems)",
+    "mtime_ms": 1774979000130
+  },
+  {
+    "path": "../interview-prep/chunks/g01-bfs-basics.md",
+    "title": "Chunk G01 — BFS Basics",
+    "mtime_ms": 1774978532602
+  },
+  {
+    "path": "../interview-prep/chunks/g02-dfs-connected.md",
+    "title": "Chunk G02 — DFS \u0026 Connected Components",
+    "mtime_ms": 1774978563826
+  },
+  {
+    "path": "../interview-prep/chunks/g03-topological-sort.md",
+    "title": "Chunk G03 — Topological Sort",
+    "mtime_ms": 1774978596220
+  },
+  {
+    "path": "../interview-prep/chunks/g04-shortest-path.md",
+    "title": "Chunk G04 — Shortest Path",
+    "mtime_ms": 1774978629039
+  },
+  {
+    "path": "../interview-prep/chunks/g05-union-find.md",
+    "title": "Chunk G05 — Union-Find (DSU)",
+    "mtime_ms": 1774978660902
+  },
+  {
+    "path": "../interview-prep/chunks/g06-cycle-detection.md",
+    "title": "Chunk G06 — Cycle Detection",
+    "mtime_ms": 1774978559021
+  },
+  {
+    "path": "../interview-prep/chunks/g07-bipartite-coloring.md",
+    "title": "Chunk G07 — Bipartite \u0026 Coloring",
+    "mtime_ms": 1774978594416
+  },
+  {
+    "path": "../interview-prep/chunks/g08-mst.md",
+    "title": "Chunk G08 — Minimum Spanning Tree",
+    "mtime_ms": 1774978630859
+  },
+  {
+    "path": "../interview-prep/chunks/g09-advanced-graph.md",
+    "title": "Chunk G09 — Advanced Graph (SCC \u0026 Bridges)",
+    "mtime_ms": 1774978678934
+  },
+  {
+    "path": "../interview-prep/chunks/g10-grid-graphs.md",
+    "title": "Chunk G10 — Grid Graphs \u0026 Multi-Source BFS",
+    "mtime_ms": 1774978723237
+  },
+  {
+    "path": "../interview-prep/chunks/h01-url-shortener.md",
+    "title": "Chunk H01 — URL Shortener (bit.ly)",
+    "mtime_ms": 1778523266493
+  },
+  {
+    "path": "../interview-prep/chunks/h02-notification-system.md",
+    "title": "Chunk H02 — Notification System",
+    "mtime_ms": 1774979187345
+  },
+  {
+    "path": "../interview-prep/chunks/h03-rate-limiter.md",
+    "title": "Chunk H03 — Rate Limiter",
+    "mtime_ms": 1774979245967
+  },
+  {
+    "path": "../interview-prep/chunks/h04-twitter-feed.md",
+    "title": "Chunk H04 — Twitter / News Feed",
+    "mtime_ms": 1774979309603
+  },
+  {
+    "path": "../interview-prep/chunks/h05-youtube.md",
+    "title": "Chunk H05 — YouTube / Video Streaming",
+    "mtime_ms": 1774979377480
+  },
+  {
+    "path": "../interview-prep/chunks/h06-distributed-cache.md",
+    "title": "Chunk H06 — Distributed Cache",
+    "mtime_ms": 1774979442872
+  },
+  {
+    "path": "../interview-prep/chunks/h07-uber.md",
+    "title": "Chunk H07 — Uber / Ride Sharing",
+    "mtime_ms": 1774979518086
+  },
+  {
+    "path": "../interview-prep/chunks/h08-google-drive.md",
+    "title": "Chunk H08 — Google Drive / File Storage",
+    "mtime_ms": 1774979603094
+  },
+  {
+    "path": "../interview-prep/chunks/l01-parking-lot.md",
+    "title": "Chunk L01 — Parking Lot",
+    "mtime_ms": 1774979147425
+  },
+  {
+    "path": "../interview-prep/chunks/l02-lru-cache.md",
+    "title": "Chunk L02 — LRU Cache",
+    "mtime_ms": 1774979172928
+  },
+  {
+    "path": "../interview-prep/chunks/l03-elevator.md",
+    "title": "Chunk L03 — Elevator System",
+    "mtime_ms": 1774979202573
+  },
+  {
+    "path": "../interview-prep/chunks/l04-vending-machine.md",
+    "title": "Chunk L04 — Vending Machine",
+    "mtime_ms": 1774979235415
+  },
+  {
+    "path": "../interview-prep/chunks/l05-splitwise.md",
+    "title": "Chunk L05 — Splitwise / Expense Sharing",
+    "mtime_ms": 1774979269816
+  },
+  {
+    "path": "../interview-prep/chunks/m01-binary-search.md",
+    "title": "Chunk M01 — Binary Search on Answer",
+    "mtime_ms": 1774978887922
+  },
+  {
+    "path": "../interview-prep/chunks/m02-sliding-window.md",
+    "title": "Chunk M02 — Sliding Window",
+    "mtime_ms": 1774978908973
+  },
+  {
+    "path": "../interview-prep/chunks/m03-heap-priority-queue.md",
+    "title": "Chunk M03 — Heap \u0026 Priority Queue",
+    "mtime_ms": 1774978928541
+  },
+  {
+    "path": "../interview-prep/chunks/m04-backtracking.md",
+    "title": "Chunk M04 — Backtracking",
+    "mtime_ms": 1774978951120
+  },
+  {
+    "path": "../interview-prep/chunks/m05-monotonic-stack.md",
+    "title": "Chunk M05 — Monotonic Stack \u0026 Queue",
+    "mtime_ms": 1774978973401
+  },
+  {
+    "path": "../interview-prep/chunks/t01-traversals.md",
+    "title": "Chunk T01 — Tree Traversals",
+    "mtime_ms": 1774978574047
+  },
+  {
+    "path": "../interview-prep/chunks/t02-bst.md",
+    "title": "Chunk T02 — Binary Search Tree",
+    "mtime_ms": 1774978599934
+  },
+  {
+    "path": "../interview-prep/chunks/t03-lca.md",
+    "title": "Chunk T03 — Lowest Common Ancestor",
+    "mtime_ms": 1774978627373
+  },
+  {
+    "path": "../interview-prep/chunks/t04-path-problems.md",
+    "title": "Chunk T04 — Tree Path Problems",
+    "mtime_ms": 1774978657660
+  },
+  {
+    "path": "../interview-prep/chunks/t05-construction.md",
+    "title": "Chunk T05 — Tree Construction",
+    "mtime_ms": 1774978689168
+  },
+  {
+    "path": "../interview-prep/chunks/t06-segment-tree.md",
+    "title": "Chunk T06 — Segment Tree \u0026 Range Queries",
+    "mtime_ms": 1774978723320
+  },
+  {
+    "path": "../interview-prep/chunks/t07-trie.md",
+    "title": "Chunk T07 — Trie (Prefix Tree)",
+    "mtime_ms": 1774978762230
+  },
+  {
+    "path": "../interview-prep/dsa/README.md",
+    "title": "DSA Library — Index",
+    "mtime_ms": 1787560018463
+  },
+  {
+    "path": "../interview-prep/dsa/advanced-ds/PATTERNS.md",
+    "title": "Tries — Google-Tested Topic (L5 guide explicitly names it)",
+    "mtime_ms": 1787559419424
+  },
+  {
+    "path": "../interview-prep/dsa/binary-search/PATTERNS.md",
+    "title": "Binary Search — Templates \u0026 the \"Search Space\" Mindset",
+    "mtime_ms": 1787559243546
+  },
+  {
+    "path": "../interview-prep/dsa/dp/PATTERNS.md",
+    "title": "Dynamic Programming — Pattern Recognition \u0026 Templates",
+    "mtime_ms": 1787559164364
+  },
+  {
+    "path": "../interview-prep/dsa/graphs/PATTERNS.md",
+    "title": "Graphs — Pattern Recognition \u0026 Templates",
+    "mtime_ms": 1787559116140
+  },
+  {
+    "path": "../interview-prep/dsa/heap-priority-queue/PATTERNS.md",
+    "title": "Heaps / Priority Queues — Templates",
+    "mtime_ms": 1787559351843
+  },
+  {
+    "path": "../interview-prep/dsa/recursion-backtracking/PATTERNS.md",
+    "title": "Backtracking — Templates \u0026 the Decision-Tree Mindset",
+    "mtime_ms": 1787559389144
+  },
+  {
+    "path": "../interview-prep/dsa/sliding-window/PATTERNS.md",
+    "title": "Sliding Window \u0026 Two Pointers — Templates",
+    "mtime_ms": 1787559280699
+  },
+  {
+    "path": "../interview-prep/dsa/stacks-queues/PATTERNS.md",
+    "title": "Stacks, Queues \u0026 Monotonic Structures — Templates",
+    "mtime_ms": 1787559315648
+  },
+  {
+    "path": "../interview-prep/dsa/trees/PATTERNS.md",
+    "title": "Trees — Pattern Recognition \u0026 Templates",
+    "mtime_ms": 1787559205999
+  },
+  {
+    "path": "../interview-prep/dsa/two-pointers/PATTERNS.md",
+    "title": "Two Pointers — Converging \u0026 Same-Direction",
+    "mtime_ms": 1787559783247
+  },
+  {
+    "path": "../interview-prep/getting-faang-interviews-2025-2026.md",
+    "title": "Getting FAANG/Big Tech Interviews: 2025-2026 Strategy Guide",
+    "mtime_ms": 1769244234624
+  },
+  {
+    "path": "../interview-prep/low-level-design/README.md",
+    "title": "Low-Level Design — Master Index",
+    "mtime_ms": 1787556370019
+  },
+  {
+    "path": "../interview-prep/low-level-design/case-studies/connection-pool.md",
+    "title": "Case Study: Connection Pool (Known Salesforce Ask)",
+    "mtime_ms": 1787556316848
+  },
+  {
+    "path": "../interview-prep/low-level-design/cheatsheets/concurrency-cookbook.md",
+    "title": "Concurrency Cookbook — LLD Interview Patterns",
+    "mtime_ms": 1787556283273
+  },
+  {
+    "path": "../interview-prep/low-level-design/cheatsheets/cpp-interview-essentials.md",
+    "title": "C++ Interview Essentials — LLD Edition",
+    "mtime_ms": 1787556241843
+  },
+  {
+    "path": "../interview-prep/low-level-design/cheatsheets/mutexAndLocks.md",
+    "title": "",
+    "mtime_ms": 1781381313925
+  },
+  {
+    "path": "../interview-prep/low-level-design/cheatsheets/smartAndRawPointers.md",
+    "title": "",
+    "mtime_ms": 1781381345626
+  },
+  {
+    "path": "../interview-prep/low-level-design/patterns/behavioral.md",
+    "title": "Behavioral Patterns — C++ Reference",
+    "mtime_ms": 1787556205688
+  },
+  {
+    "path": "../interview-prep/low-level-design/patterns/creational.md",
+    "title": "Creational Patterns — C++ Reference",
+    "mtime_ms": 1787556113971
+  },
+  {
+    "path": "../interview-prep/low-level-design/patterns/pattern-decision-tree.md",
+    "title": "Pattern Decision Tree — \"I'm stuck, which pattern?\"",
+    "mtime_ms": 1787395708457
+  },
+  {
+    "path": "../interview-prep/low-level-design/patterns/structural.md",
+    "title": "Structural Patterns — C++ Reference",
+    "mtime_ms": 1787556158161
+  },
+  {
+    "path": "../interview-prep/low-level-design/practice/question_and_patterns.md",
+    "title": "",
+    "mtime_ms": 1778786619222
+  },
+  {
+    "path": "../interview-prep/low-level-design/principles/solid-in-cpp.md",
+    "title": "SOLID in C++ — Violation → Fix Reference",
+    "mtime_ms": 1787395616034
+  },
+  {
+    "path": "../interview-prep/system-design/case-studies/data_ingestion_system.md",
+    "title": "Hotstar Segment Refresh Pipeline — From Raw Data to S3 Parquet (L6 HLD)",
+    "mtime_ms": 1779094578675
+  },
+  {
+    "path": "../interview-prep/system-design/case-studies/live_ingestion_and_notification_delivery_system.md",
+    "title": "Hotstar Live Segments \u0026 Live Campaigns — Real-Time Notification Pipeline (L6 HLD)",
+    "mtime_ms": 1779135383681
+  },
+  {
+    "path": "../interview-prep/system-design/case-studies/notification_delivery_system.md",
+    "title": "Hotstar Notification System — Post-Segment Refresh HLD",
+    "mtime_ms": 1779049638527
+  },
+  {
+    "path": "../interview-prep/system-design/case-studies/video_ingestion_and_delivery_system.md",
+    "title": "JioStar (Hotstar) OTT Video Streaming — VOD \u0026 Live, Ingestion to Playback (L6 HLD)",
+    "mtime_ms": 1779222712556
+  },
+  {
+    "path": "../interview-prep/system-design/concepts/core-concepts.md",
+    "title": "Core Concepts — Deep-Dive Reference",
+    "mtime_ms": 1787560100877
+  },
+  {
+    "path": "../notes/concepts/arrays.md",
+    "title": "Arrays",
+    "mtime_ms": 1768492870190
+  },
+  {
+    "path": "../notes/concepts/backtracking.md",
+    "title": "Backtracking",
+    "mtime_ms": 1778597500299
+  },
+  {
+    "path": "../notes/concepts/binary-search.md",
+    "title": "Binary Search",
+    "mtime_ms": 1768493209847
+  },
+  {
+    "path": "../notes/concepts/career-trajectories-backend-engineers.md",
+    "title": "Career Trajectories of Highly Successful Backend/Distributed Systems Engineers",
+    "mtime_ms": 1769244452719
+  },
+  {
+    "path": "../notes/concepts/dynamic-programming.md",
+    "title": "Dynamic Programming",
+    "mtime_ms": 1768492925189
+  },
+  {
+    "path": "../notes/concepts/fenwick-tree.md",
+    "title": "Fenwick Tree (Binary Indexed Tree)",
+    "mtime_ms": 1768492925225
+  },
+  {
+    "path": "../notes/concepts/graphs.md",
+    "title": "Graphs",
+    "mtime_ms": 1768492925257
+  },
+  {
+    "path": "../notes/concepts/heap-priority-queue.md",
+    "title": "Heap / Priority Queue",
+    "mtime_ms": 1778597496730
+  },
+  {
+    "path": "../notes/concepts/linked-list.md",
+    "title": "Linked List",
+    "mtime_ms": 1768492967750
+  },
+  {
+    "path": "../notes/concepts/queue.md",
+    "title": "Queue",
+    "mtime_ms": 1768492967781
+  },
+  {
+    "path": "../notes/concepts/segment-tree.md",
+    "title": "Segment Tree",
+    "mtime_ms": 1768493014084
+  },
+  {
+    "path": "../notes/concepts/stack.md",
+    "title": "Stack",
+    "mtime_ms": 1768493014134
+  },
+  {
+    "path": "../notes/concepts/strings.md",
+    "title": "Strings",
+    "mtime_ms": 1768493014176
+  },
+  {
+    "path": "../notes/concepts/system-design.md",
+    "title": "System Design Concepts",
+    "mtime_ms": 1770657136392
+  },
+  {
+    "path": "../notes/concepts/trees.md",
+    "title": "Trees",
+    "mtime_ms": 1768493063415
+  },
+  {
+    "path": "../notes/concepts/tries.md",
+    "title": "Tries",
+    "mtime_ms": 1768493063477
+  },
+  {
+    "path": "../notes/patterns/intervals.md",
+    "title": "Intervals Pattern",
+    "mtime_ms": 1768492967714
+  },
+  {
+    "path": "../notes/patterns/sliding-window.md",
+    "title": "Sliding Window Pattern",
+    "mtime_ms": 1778597483539
+  },
+  {
+    "path": "../notes/patterns/two-pointers.md",
+    "title": "Two Pointers Pattern",
+    "mtime_ms": 1768493063534
+  },
+  {
+    "path": "../notes/sonnet-prompt-week-feb10.md",
+    "title": "Sonnet Weekly Prompt - Feb 10-16, 2026",
+    "mtime_ms": 1770737205161
+  },
+  {
+    "path": "../salesforce-prep/01-loop-anatomy-patterns.md",
+    "title": "Loop Anatomy \u0026 Researched Patterns (2025–2026, India)",
+    "mtime_ms": 1787388954968
+  },
+  {
+    "path": "../salesforce-prep/02-oa-hackerrank.md",
+    "title": "OA — HackerRank Round",
+    "mtime_ms": 1787388996882
+  },
+  {
+    "path": "../salesforce-prep/03-dsa-question-bank.md",
+    "title": "DSA Question Bank — Frequency-Ranked",
+    "mtime_ms": 1787390287125
+  },
+  {
+    "path": "../salesforce-prep/04-lld-question-bank.md",
+    "title": "LLD Question Bank — Salesforce Flavor",
+    "mtime_ms": 1787389097217
+  },
+  {
+    "path": "../salesforce-prep/05-hld-question-bank.md",
+    "title": "HLD Question Bank — Salesforce Flavor",
+    "mtime_ms": 1787389144850
+  },
+  {
+    "path": "../salesforce-prep/06-concurrency-core-cs.md",
+    "title": "Concurrency \u0026 Core CS — the Java-Shop Reality",
+    "mtime_ms": 1787389200429
+  },
+  {
+    "path": "../salesforce-prep/07-hm-values-round.md",
+    "title": "HM \u0026 Values Round — Salesforce Specifics",
+    "mtime_ms": 1787389464333
+  },
+  {
+    "path": "../salesforce-prep/08-strong-hire-plan.md",
+    "title": "Strong-Hire Plan — 1 Week, Loop Rounds Only",
+    "mtime_ms": 1787390234681
+  },
+  {
+    "path": "../salesforce-prep/README.md",
+    "title": "Salesforce MTS Prep — One-Stop Dossier",
+    "mtime_ms": 1787390263142
+  },
+  {
+    "path": "../amazon-prep/00-xray-primer.md",
+    "title": "Prime Video Experience Tech — Domain Primer",
+    "mtime_ms": 1779953615274
+  },
+  {
+    "path": "../amazon-prep/01-oa-prep.md",
+    "title": "Round 0 — Online Assessment (OA) Prep",
+    "mtime_ms": 1779953615274
+  },
+  {
+    "path": "../amazon-prep/02-coding-round.md",
+    "title": "Coding Round Prep — Amazon Backend L5",
+    "mtime_ms": 1779953615275
+  },
+  {
+    "path": "../amazon-prep/03-system-design.md",
+    "title": "System Design (HLD) Prep — Amazon Backend L5",
+    "mtime_ms": 1779953615277
+  },
+  {
+    "path": "../amazon-prep/04-lld-round.md",
+    "title": "LLD / Object-Oriented Design Round Prep",
+    "mtime_ms": 1779953615277
+  },
+  {
+    "path": "../amazon-prep/05-bar-raiser.md",
+    "title": "Round 4 — Bar Raiser Round",
+    "mtime_ms": 1779953615278
+  },
+  {
+    "path": "../amazon-prep/2-week-loop-prep.md",
+    "title": "2-Week Amazon Loop Prep — Optimized Schedule",
+    "mtime_ms": 1779953925780
+  },
+  {
+    "path": "../amazon-prep/README.md",
+    "title": "Amazon SDE II / L5 Interview Prep — Prime Video Experience Tech (X-Ray)",
+    "mtime_ms": 1781715153713
+  },
+  {
+    "path": "../amazon-prep/l5-success-target.md",
+    "title": "Amazon L5 Success Target",
+    "mtime_ms": 1779953615279
+  },
+  {
+    "path": "../amazon-prep/loop-prep-plan.md",
+    "title": "Loop Prep Plan — 4 Rounds (Experience Tech / X-Ray)",
+    "mtime_ms": 1779953615280
+  },
+  {
+    "path": "../amazon-prep/lp-bank.md",
+    "title": "Amazon Leadership Principles — Story Bank",
+    "mtime_ms": 1779953615280
+  },
+  {
+    "path": "../amazon-prep/quick-actions.md",
+    "title": "Quick Action Items",
+    "mtime_ms": 1779953629390
+  },
+  {
+    "path": "../amazon-prep/recent-l5-india-experiences.md",
+    "title": "Recent Amazon India L5 Interview Experiences",
+    "mtime_ms": 1779953960451
+  },
+  {
+    "path": "../amazon-prep/week1-plan.md",
+    "title": "Prep Plan — Phone Screen + Loop (Experience Tech / X-Ray)",
+    "mtime_ms": 1779953615282
+  },
+  {
+    "path": "../inference-engineering/README.md",
+    "title": "inference-engineering",
+    "mtime_ms": 1787331394388
+  },
+  {
+    "path": "../inference-engineering/ROADMAP.md",
+    "title": "ROADMAP — Full Year (Sep 2026 → Sep 2027)",
+    "mtime_ms": 1787560341523
+  },
+  {
+    "path": "../inference-engineering/blog/post-skeletons.md",
+    "title": "Blog Post Skeletons — The Three Planned Posts",
+    "mtime_ms": 1787560231493
+  },
+  {
+    "path": "../inference-engineering/docs/q2-engine-spec.md",
+    "title": "Q2 Spec — Mini Inference Engine (Dec 2026 – Feb 2027)",
+    "mtime_ms": 1787560145809
+  },
+  {
+    "path": "../inference-engineering/notes/debug-playbook.md",
+    "title": "ML Systems Debug Playbook",
+    "mtime_ms": 1787560270353
+  },
+  {
+    "path": "../inference-engineering/notes/math/linalg-for-transformers.md",
+    "title": "Math Crash Deck — Linear Algebra for Transformers",
+    "mtime_ms": 1787385932491
+  },
+  {
+    "path": "../inference-engineering/notes/math/probability-and-numerics-for-training.md",
+    "title": "Math Deck 2 — Probability \u0026 Numerics for Training (Weeks 6–7)",
+    "mtime_ms": 1787386897656
+  },
+  {
+    "path": "../inference-engineering/notes/paper-guides.md",
+    "title": "Paper Reading Guides — The Q2 Canon",
+    "mtime_ms": 1787560193109
+  },
+  {
+    "path": "../inference-engineering/notes/reading-guides/q1-reading-guide.md",
+    "title": "Active Reading Guides — Q1 Resources",
+    "mtime_ms": 1787385974243
+  },
+  {
+    "path": "../inference-engineering/notes/self-sufficiency.md",
+    "title": "Self-Sufficiency Protocol — Learning Without AI",
+    "mtime_ms": 1787560311115
+  },
+  {
+    "path": "../inference-engineering/practice/README.md",
+    "title": "Practice Packs — How To Use (READ FIRST)",
+    "mtime_ms": 1787386907958
+  },
+  {
+    "path": "../inference-engineering/practice/week01-matmul-softmax/exercises.md",
+    "title": "Week 1 Exercises — Matmul \u0026 Softmax",
+    "mtime_ms": 1787385592883
+  },
+  {
+    "path": "../inference-engineering/practice/week02-attention/exercises.md",
+    "title": "Week 2 Exercises — Attention",
+    "mtime_ms": 1787385752654
+  },
+  {
+    "path": "../inference-engineering/practice/week03-tokenize-embed/exercises.md",
+    "title": "Week 3 Exercises — Multi-head, Tokenizer, Positional Encoding",
+    "mtime_ms": 1787386301371
+  },
+  {
+    "path": "../inference-engineering/practice/week04-forward-pass/exercises.md",
+    "title": "Week 4 Exercises — LayerNorm, Residuals, Full Forward Pass",
+    "mtime_ms": 1787386418872
+  },
+  {
+    "path": "../inference-engineering/practice/week05-autograd/exercises.md",
+    "title": "Week 5 Exercises — Autograd From Scratch",
+    "mtime_ms": 1787386577960
+  },
+  {
+    "path": "../inference-engineering/practice/week06-train-tinygpt/exercises.md",
+    "title": "Week 6 Exercises — Train a Tiny GPT",
+    "mtime_ms": 1787386651580
+  },
+  {
+    "path": "../inference-engineering/practice/week07-optimize/exercises.md",
+    "title": "Week 7 Exercises — Optimize: Profile, KV-Cache, Benchmark",
+    "mtime_ms": 1787386757224
+  },
+  {
+    "path": "../inference-engineering/practice/week08-publish/CHECKLIST.md",
+    "title": "Week 8 — Publish Checklist",
+    "mtime_ms": 1787386854044
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/debugpy/_vendored/pydevd/pydevd_plugins/extensions/README.md",
+    "title": "",
+    "mtime_ms": 1787342727765
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/numpy/random/LICENSE.md",
+    "title": "NCSA Open Source License",
+    "mtime_ms": 1787342729761
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/numpy-2.5.2.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md",
+    "title": "",
+    "mtime_ms": 1787342723182
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/numpy-2.5.2.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md",
+    "title": "",
+    "mtime_ms": 1787342723193
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/numpy-2.5.2.dist-info/licenses/numpy/random/LICENSE.md",
+    "title": "NCSA Open Source License",
+    "mtime_ms": 1787342723197
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/numpy-2.5.2.dist-info/licenses/numpy/random/src/distributions/LICENSE.md",
+    "title": "",
+    "mtime_ms": 1787342723215
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/numpy-2.5.2.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md",
+    "title": "MT19937",
+    "mtime_ms": 1787342723202
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/numpy-2.5.2.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md",
+    "title": "PCG64",
+    "mtime_ms": 1787342723212
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/numpy-2.5.2.dist-info/licenses/numpy/random/src/philox/LICENSE.md",
+    "title": "PHILOX",
+    "mtime_ms": 1787342723213
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/numpy-2.5.2.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md",
+    "title": "SFC64",
+    "mtime_ms": 1787342723204
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/numpy-2.5.2.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md",
+    "title": "SPLITMIX64",
+    "mtime_ms": 1787342723214
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/pyparsing/ai/best_practices.md",
+    "title": "",
+    "mtime_ms": 1787342723182
+  },
+  {
+    "path": "../inference-engineering/q1-transformer/.venv/lib/python3.14/site-packages/torchgen/packaged/autograd/README.md",
+    "title": "",
+    "mtime_ms": 1787342757512
+  },
+  {
+    "path": "../profile/application-tracker.md",
+    "title": "Application Tracker",
+    "mtime_ms": 1787344377349
+  },
+  {
+    "path": "../profile/competitive-programming.md",
+    "title": "Competitive Programming Profile",
+    "mtime_ms": 1769102835477
+  },
+  {
+    "path": "../profile/drafts/riya-salesforce-followup.md",
+    "title": "Draft — Follow-up to Riya Shrivastava (Salesforce SMTS interview confirmation)",
+    "mtime_ms": 1787316710585
+  },
+  {
+    "path": "../profile/github-summary.md",
+    "title": "GitHub Summary",
+    "mtime_ms": 1769102033503
+  },
+  {
+    "path": "../profile/jeff-dean-path.md",
+    "title": "The Jeff Dean Path — Personal Strategy Guide for Mohit",
+    "mtime_ms": 1787327989158
+  },
+  {
+    "path": "../profile/linkedin-2026.md",
+    "title": "LinkedIn Profile - Updated Jan 2026",
+    "mtime_ms": 1769249976527
+  },
+  {
+    "path": "../profile/metaforms-analysis.md",
+    "title": "Metaforms — Senior Product Engineer: Fit Analysis",
+    "mtime_ms": 1787316751590
+  },
+  {
+    "path": "../profile/resume-2026.md",
+    "title": "Resume - Mohit Pal Singh",
+    "mtime_ms": 1781952830960
+  },
+  {
+    "path": "../profile/work-extraction-prompt.md",
+    "title": "Work-Extraction Prompt",
+    "mtime_ms": 1787323026132
+  }
+]

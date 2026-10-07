@@ -80,6 +80,11 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 		if err := a.Find(stripFirst(line), w); err != nil {
 			fmt.Fprintf(w, "find: %v\n", err)
 		}
+	case hasPrefix(lower, "index"):
+		dirs := strings.Fields(stripFirst(line))
+		if err := a.Index(dirs, w); err != nil {
+			fmt.Fprintf(w, "index: %v\n", err)
+		}
 	case hasPrefix(lower, "ask"):
 		if err := a.Ask(stripFirst(line), w); err != nil {
 			fmt.Fprintf(w, "ask: %v\n", err)
@@ -99,7 +104,11 @@ func (r *Router) Route(input string, w io.Writer, stdin *bufio.Reader) Result {
 	case matches(lower, "hunt", "pipeline", "applications", "jobs"):
 		a.Hunt(w)
 	case matches(lower, "sync", "check mail", "pull mail", "sync mail"):
-		if err := a.Sync(w); err != nil {
+		if strings.Contains(lower, "repo") {
+			if err := a.SyncRepo(w); err != nil {
+				fmt.Fprintf(w, "sync repo: %v\n", err)
+			}
+		} else if err := a.Sync(w); err != nil {
 			fmt.Fprintf(w, "sync: %v\n", err)
 		}
 	case hasPrefix(lower, "event"):

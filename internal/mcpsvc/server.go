@@ -183,6 +183,13 @@ func (s *Server) callTool(params json.RawMessage) (any, error) {
 		err = s.App.Promote(fmt.Sprintf("%d %s", int(line), domain), &sb)
 	case "jarvis_pipeline":
 		s.App.Hunt(&sb)
+	case "jarvis_index":
+		raw := strings.Fields(fmt.Sprint(args["dirs"]))
+		if len(raw) == 0 {
+			err = fmt.Errorf("dirs required (space-separated)")
+		} else {
+			err = s.App.Index(raw, &sb)
+		}
 	case "jarvis_context_pack":
 		var sb, funnelB, sprintB strings.Builder
 		s.App.Briefing(&sb)
@@ -318,6 +325,7 @@ func (s *Server) tools() []toolDef {
 		{Name: "jarvis_inbox_promote", Description: "promote an inbox capture (by line number) to a recall card in a domain", InputSchema: strSchema(map[string]string{"line": "inbox line number as shown", "domain": "target domain"}, []string{"line", "domain"})},
 		{Name: "jarvis_context_pack", Description: "ONE-CALL context payload: briefing + funnel + sprint + decay forecast + open-loop count as JSON. Prefer this over multiple calls when the model needs full situational awareness.", InputSchema: strSchema(nil, nil)},
 		{Name: "jarvis_pipeline", Description: "job application pipeline view + funnel stats", InputSchema: strSchema(nil, nil)},
+		{Name: "jarvis_index", Description: "index external markdown dirs into search brain (read-only, no duplication); dirs = space-separated paths", InputSchema: strSchema(map[string]string{"dirs": "space-separated directory paths"}, []string{"dirs"})},
 		{Name: "jarvis_sync", Description: "pull gmail inbox into application pipeline (IMAP; needs .env creds)", InputSchema: strSchema(nil, nil)},
 		{Name: "jarvis_rebalance", Description: "flatten over-budget forecast days by shifting stable items; pass mode=apply to persist. Retention floors respected.", InputSchema: map[string]any{"type": "object", "properties": map[string]any{"mode": map[string]any{"type": "string", "enum": []string{"diff", "apply"}}}}},
 		{Name: "jarvis_sprint_start", Description: "exam-sprint: raise retention +5% for an event's domains until the event date", InputSchema: strSchema(map[string]string{"event": "event name or prefix"}, []string{"event"})},

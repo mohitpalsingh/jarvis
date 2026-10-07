@@ -259,6 +259,20 @@ func (s *Store) ByDomain(domain string) []*engine.Item {
 	return out
 }
 
+// Delete removes an item from disk and the in-memory index.
+func (s *Store) Delete(id string) error {
+	path, ok := s.files[id]
+	if !ok {
+		return fmt.Errorf("unknown item %s", id)
+	}
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	delete(s.items, id)
+	delete(s.files, id)
+	return nil
+}
+
 // BadFiles returns the item files that failed to parse during Open.
 func (s *Store) BadFiles() []BadFile { return s.bad }
 

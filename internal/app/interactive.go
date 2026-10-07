@@ -255,6 +255,21 @@ func (a *App) Find(query string, w io.Writer) error {
 	return nil
 }
 
+// Index wires external markdown corpora into the search brain (read-only,
+// paths + mtimes only — no content duplication).
+func (a *App) Index(dirs []string, w io.Writer) error {
+	if len(dirs) == 0 {
+		fmt.Fprintln(w, "usage: index <dir> [dir ...]")
+		return nil
+	}
+	n, err := a.Brain.IndexCorpus(dirs)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(w, "indexed %d markdown files from %d dir(s) — searchable via find/remember\n", n, len(dirs))
+	return nil
+}
+
 func (a *App) Remember(topic string, w io.Writer) error {
 	grouped, links, err := a.Brain.Remember(topic, 15)
 	if err != nil {
@@ -317,6 +332,7 @@ func (a *App) Help(w io.Writer) {
   remember <topic>           everything jarvis knows about a topic
   hunt                       application pipeline view
   sync                       pull gmail into pipeline
+  sync repo                  derive items from engineering repo artifacts
   cal [file.ics]             calendar events; cal import <n> <path> [domain]
   metrics                    codeforces / github / leetcode stats
   tune [apply]               retention analysis; apply persists overrides

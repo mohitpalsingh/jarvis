@@ -27,11 +27,12 @@ type Config struct {
 	DriveCredsFile  string
 	CalendarICSURL  string
 
-	AIBaseURL  string
-	AIAPIKey   string
-	Notify     string
-	PluginsDir string
-	AIModel    string
+	AIBaseURL     string
+	AIAPIKey      string
+	Notify        string
+	PluginsDir    string
+	AIModel       string
+	RepoSyncRoot  string
 }
 
 // Load resolves configuration. Precedence: real environment variables override
@@ -77,6 +78,7 @@ func Load() (*Config, error) {
 		Notify:           firstNonEmpty(values["JARVIS_NOTIFY"], "0"),
 		AIModel:          values["JARVIS_AI_MODEL"],
 		PluginsDir:       firstNonEmpty(values["JARVIS_PLUGINS_DIR"], filepath.Join(values["JARVIS_DATA_DIR"], "plugins")),
+		RepoSyncRoot:     values["JARVIS_REPO_SYNC_ROOT"],
 	}
 	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {
 		return nil, fmt.Errorf("data dir: %w", err)
