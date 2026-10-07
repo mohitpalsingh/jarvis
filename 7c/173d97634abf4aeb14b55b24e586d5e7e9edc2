@@ -1,0 +1,58 @@
+data/journal/2026-08-24.md
+  h_974c9a1bf4154e 1-6
+data/journal/2026-08-28.md
+  h_974c9a1bf4154e 1-8
+data/meta/profile/behavioral-stories.md
+  h_974c9a1bf4154e 1-210
+data/meta/profile/readiness-gates-and-strategy.md
+  h_974c9a1bf4154e 1-321
+data/meta/profile/rejection-analysis.md
+  h_974c9a1bf4154e 1-79
+data/meta/profile/skills-assessment.md
+  h_974c9a1bf4154e 1-154
+data/meta/rubrics/estimation-cheatsheet.md
+  h_974c9a1bf4154e 1-96
+data/meta/rubrics/hld-question-bank.md
+  h_974c9a1bf4154e 1-202
+data/meta/rubrics/lld-question-bank.md
+  h_974c9a1bf4154e 1-140
+data/meta/skills/behavioral-mock.md
+  h_974c9a1bf4154e 1-77
+data/meta/skills/dsa-practice.md
+  h_974c9a1bf4154e 1-90
+data/meta/skills/hld-practice.md
+  h_974c9a1bf4154e 1-69
+data/meta/skills/lld-practice.md
+  h_974c9a1bf4154e 1-69
+data/state/.lock
+  h_974c9a1bf4154e 1
+data/state/index.json
+  h_974c9a1bf4154e 1-827
+internal/app/interactive.go
+  h_974c9a1bf4154e 258-272,335
+internal/app/reposync.go
+  h_974c9a1bf4154e 1-46
+internal/config/config.go
+  h_974c9a1bf4154e 30-35,81
+internal/intent/intent.go
+  h_974c9a1bf4154e 83-87,107-111
+internal/mcpsvc/server.go
+  h_974c9a1bf4154e 186-192,328
+internal/reposync/reposync.go
+  h_974c9a1bf4154e 1-345
+internal/reposync/reposync_test.go
+  h_974c9a1bf4154e 1-158
+internal/store/store.go
+  h_974c9a1bf4154e 262-275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "7c173d97634abf4aeb14b55b24e586d5e7e9edc2",
+  "prompts": {},
+  "humans": {
+    "h_974c9a1bf4154e": {
+      "author": "Mohit Pal Singh <mohit.pal.singh@outlook.com>"
+    }
+  }
+}
