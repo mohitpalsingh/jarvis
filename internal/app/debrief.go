@@ -22,7 +22,7 @@ type Debrief struct {
 	Date      time.Time `json:"date"`
 	GoingWell []string  `json:"went_well,omitempty"`
 	Missed    []string  `json:"missed,omitempty"` // topics/questions that were missed
-	SelfGrade int       `json:"self_grade"`        // 1-5
+	SelfGrade int       `json:"self_grade"`       // 1-5
 	Notes     string    `json:"notes,omitempty"`
 }
 

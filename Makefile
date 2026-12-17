@@ -1,10 +1,10 @@
 BINARY := jarvis
-VERSION := $(shell rtk rg -o 'v[0-9.]+' internal/mcpsvc/server.go | head -1 | tr -d 'v')
+VERSION := $(shell cat VERSION)
 
 .PHONY: build test vet fmt smoke install
 
 build:
-	go build -o $(BINARY) ./cmd/jarvis
+	go build -trimpath -ldflags "-X main.version=$(VERSION)" -o $(BINARY) ./cmd/jarvis
 
 test:
 	go test ./... -count=1
@@ -19,8 +19,9 @@ fmt:
 	gofmt -l internal cmd && echo "(empty = clean)"
 
 smoke: build
-	@JARVIS_DATA_DIR=/tmp/jarvis-smoke ./$(BINARY) seed --pack=faang-dsa --force >/dev/null && \
-	 JARVIS_DATA_DIR=/tmp/jarvis-smoke ./$(BINARY) stats | head -3
+	@set -eu; data=$$(mktemp -d); trap 'rm -rf -- "$$data"' EXIT; \
+	 JARVIS_DATA_DIR="$$data" ./$(BINARY) seed --pack=faang-dsa --force >/dev/null; \
+	 JARVIS_DATA_DIR="$$data" ./$(BINARY) stats
 
 install:
 	go install ./cmd/jarvis

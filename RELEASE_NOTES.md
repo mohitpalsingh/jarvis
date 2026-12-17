@@ -40,3 +40,7 @@ its core, AI-optional everywhere.
 
 macOS (darwin/arm64) primary. Go 1.27+. No network required at runtime except
 explicitly configured sync/metrics.
+
+## v1.0.1: runnable CLI
+
+Restores the documented executable, adds isolated CLI smoke tests for seed and synced recall, and produces a checksummed macOS CI build. Archive import requires an unused data directory and export does not overwrite existing archives.

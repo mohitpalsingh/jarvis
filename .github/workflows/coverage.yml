@@ -1,12 +1,18 @@
 name: coverage
-on: [push]
+on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   gate:
-    runs-on: macos-latest
+    runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v5
-        with: { go-version: '1.27' }
+        with:
+          go-version-file: go.mod
       - name: engine coverage >= 70%
         run: |
           go test ./internal/engine/ -coverprofile=/tmp/e.out >/dev/null

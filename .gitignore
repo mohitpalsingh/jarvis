@@ -1,8 +1,9 @@
 .env
 *.env
 !*.env.example
-jarvis
-jarvis-*
+# Built binaries live at the repo root. Do not ignore cmd/jarvis/.
+/jarvis
+/jarvis-*
 dist/
 *.test
 coverage.out

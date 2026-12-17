@@ -158,10 +158,10 @@ func (b *sessionBridge) Read(p []byte) (int, error) {
 	return copy(p, append([]byte(line), '\n')), nil
 }
 
-// sessionWriter streams session output into the TUI as it is produced,
-// flushing on newline boundaries instead of hoarding until session end.
+// sessionWriter streams complete lines and flushes unfinished prompts before
+// a command waits for input.
 type sessionWriter struct {
-	program *tea.Program
+	send    func(tea.Msg)
 	mu      sync.Mutex
 	pending strings.Builder
 }
@@ -182,10 +182,32 @@ func (sw *sessionWriter) Write(p []byte) (int, error) {
 	}
 	chunk := flushed
 	sw.mu.Unlock()
-	if chunk != "" && sw.program != nil {
-		sw.program.Send(sessionChunkMsg{chunk})
-	}
+	sw.emit(chunk)
 	return len(p), nil
+}
+
+func (sw *sessionWriter) flush() {
+	sw.mu.Lock()
+	chunk := sw.pending.String()
+	sw.pending.Reset()
+	sw.mu.Unlock()
+	sw.emit(chunk)
+}
+
+func (sw *sessionWriter) emit(chunk string) {
+	if chunk != "" && sw.send != nil {
+		sw.send(sessionChunkMsg{chunk})
+	}
+}
+
+type sessionInput struct {
+	io.Reader
+	writer *sessionWriter
+}
+
+func (r sessionInput) Read(p []byte) (int, error) {
+	r.writer.flush()
+	return r.Reader.Read(p)
 }
 
 type (
@@ -241,6 +263,7 @@ func newTUIModel(a *app.App) tuiModel {
 		app:    a,
 		router: &intent.Router{App: a},
 		bridge: newSessionBridge(),
+		writer: &sessionWriter{},
 		input:  ti,
 		spin:   sp,
 		blocks: []string{MarkdownLite(boot.String())},
@@ -257,7 +280,9 @@ func tick() tea.Cmd {
 func TUI(a *app.App) error {
 	m := newTUIModel(a)
 	p := tea.NewProgram(m, tea.WithAltScreen())
-	m.writer = &sessionWriter{program: p}
+	// Bubble Tea already has a copy of m. Attach the program to the shared
+	// writer instead of replacing the pointer in only our copy.
+	m.writer.send = p.Send
 	if _, err := p.Run(); err != nil {
 		return err
 	}
@@ -344,7 +369,8 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		case tea.KeyEnter:
 			line := strings.TrimSpace(m.input.Value())
-			if line == "" || m.busy {
+			inSession := m.app.InSession()
+			if line == "" || (m.busy && !inSession) {
 				return m, nil
 			}
 			switch strings.ToLower(line) {
@@ -353,8 +379,8 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			// Split-pane drill gating: grade answers stay locked until the
 			// estimate timer runs out (esc aborts the session).
-			if state, active := m.app.ActiveDrill(); active && m.app.InSession() && isGradeLine(line) {
-				left := state.Remaining(time.Now())
+			if state, active := m.app.ActiveDrill(); active && inSession && isGradeLine(line) {
+				left := state.Remaining(m.app.Now())
 				if left > 0 {
 					m.addBlock(styleRule)
 					m.addBlock(stylePrompt.Render("❯ " + line))
@@ -368,7 +394,7 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.addBlock(styleRule)
 			m.addBlock(stylePrompt.Render("❯ " + line))
 			m.input.SetValue("")
-			if m.app.InSession() {
+			if inSession {
 				m.sessionLines = append(m.sessionLines, line)
 				if !m.bridge.Send(line) {
 					m.addBlock(styleFaint.Render("  ⚠ session buffer full — line dropped"))
@@ -393,10 +419,15 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func runLine(a *app.App, r *intent.Router, line string, bridge *sessionBridge, sw *sessionWriter) tea.Cmd {
 	return func() tea.Msg {
 		var out strings.Builder
-		res := r.Route(line, io.MultiWriter(&out, sw), bufio.NewReader(bridge))
-		if res == intent.NotFound {
-			r.NotFoundHelp(line, &out)
+		var w io.Writer = sw
+		if sw.send == nil {
+			w = &out
 		}
+		res := r.Route(line, w, bufio.NewReader(sessionInput{Reader: bridge, writer: sw}))
+		if res == intent.NotFound {
+			r.NotFoundHelp(line, w)
+		}
+		sw.flush()
 		return lineDoneMsg{output: out.String()}
 	}
 }
@@ -449,9 +480,10 @@ func (m tuiModel) View() string {
 func (m tuiModel) drillPane(width, height int) string {
 	var lines []string
 	if state, active := m.app.ActiveDrill(); active {
-		elapsed := time.Since(state.Started).Round(time.Second)
+		now := m.app.Now()
+		elapsed := now.Sub(state.Started).Round(time.Second)
 		budget := time.Duration(state.EstMin) * time.Minute
-		left := state.Remaining(time.Now())
+		left := state.Remaining(now)
 		head := styleWarnHdr.Render(" ⏱ DRILL")
 		lines = append(lines, head, "")
 		lines = append(lines, wrap(state.Title, width-2)...)

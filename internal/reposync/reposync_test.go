@@ -25,8 +25,8 @@ func (f *fakeStore) All() []*engine.Item {
 	}
 	return out
 }
-func (f *fakeStore) Save(i *engine.Item) error  { f.items[i.ID] = i; return nil }
-func (f *fakeStore) Delete(id string) error     { delete(f.items, id); return nil }
+func (f *fakeStore) Save(i *engine.Item) error { f.items[i.ID] = i; return nil }
+func (f *fakeStore) Delete(id string) error    { delete(f.items, id); return nil }
 func (f *fakeStore) NewItem(t engine.ItemType, domain, title, body string, est int, now time.Time) *engine.Item {
 	return &engine.Item{ID: "tmp", Type: t, Domain: domain, Title: title, Body: body,
 		Tags: []string{}, EstMinutes: est, CreatedAt: now}

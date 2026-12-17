@@ -21,10 +21,10 @@ func (a *App) ABReport(w io.Writer) error {
 	sort.Slice(entries, func(i, j int) bool { return entries[i].At.Before(entries[j].At) })
 
 	type session struct {
-		bucket int64
+		bucket  int64
 		domains map[string]bool
-		pass   int
-		total  int
+		pass    int
+		total   int
 	}
 	var sessions []*session
 	var cur *session

@@ -1,14 +1,64 @@
 name: ci
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   test:
-    runs-on: macos-latest
+    runs-on: macos-15
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v5
-        with: { go-version: '1.27' }
-      - run: go build ./...
+        with:
+          go-version-file: go.mod
+      - name: Build the CLI
+        run: |
+          version="$(cat VERSION)"
+          go build -trimpath -ldflags "-X main.version=$version" -o "$RUNNER_TEMP/jarvis" ./cmd/jarvis
+          "$RUNNER_TEMP/jarvis" --version | grep -F "$version"
       - run: go vet ./...
-      - run: test -z "$(gofmt -l internal cmd)"
+      - name: Check formatting
+        run: test -z "$(gofmt -l internal cmd)"
       - run: go test ./... -count=1
-      - run: go test -race ./internal/ui/ ./internal/app/ -count=1
+      - run: go test -race ./internal/ui/ ./internal/app/ ./cmd/jarvis/ -count=1
+      - name: Smoke-test the built CLI with temporary data
+        shell: bash
+        run: |
+          scratch="$(mktemp -d "$RUNNER_TEMP/jarvis-smoke.XXXXXXXX")"
+          mkdir -p "$scratch/home" "$scratch/tmp"
+          touch "$scratch/empty.env"
+          cd "$scratch"
+          data="$scratch/seed-data"
+          jarvis() {
+            env -i PATH="$PATH" HOME="$scratch/home" TMPDIR="$scratch/tmp" \
+              JARVIS_CONFIG="$scratch/empty.env" JARVIS_DATA_DIR="$data" \
+              JARVIS_TUI=0 NO_COLOR=1 "$RUNNER_TEMP/jarvis" "$@"
+          }
+          jarvis --help > "$scratch/help.txt"
+          grep -qi 'jarvis' "$scratch/help.txt"
+          jarvis seed --pack=faang-dsa
+          jarvis stats > "$scratch/stats.txt"
+          grep -Eq '^items: [1-9][0-9]* total' "$scratch/stats.txt"
+          data="$scratch/review-data"
+          mkdir -p "$scratch/fixture/notes/concepts"
+          printf '# Synthetic concept\n\nFictional study material.\n' > "$scratch/fixture/notes/concepts/synthetic-recall.md"
+          jarvis sync repo --root "$scratch/fixture" | grep -F '1 created'
+          jarvis sync repo --root "$scratch/fixture" | grep -F '1 unchanged'
+          printf 'n\n3\n' | jarvis review > "$scratch/review.txt"
+          grep -F 'graded pass' "$scratch/review.txt"
+          test -s "$data/state/review-log.jsonl"
+      - name: Package the checked CLI (not notarized)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/package"
+          name="jarvis-darwin-$(go env GOARCH)-${GITHUB_SHA:0:12}.tar.gz"
+          tar -czf "$RUNNER_TEMP/package/$name" -C "$RUNNER_TEMP" jarvis
+          (cd "$RUNNER_TEMP/package" && shasum -a 256 "$name" > "$name.sha256")
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jarvis-macos-test-build
+          path: ${{ runner.temp }}/package/*
+          if-no-files-found: error
+          retention-days: 14

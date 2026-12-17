@@ -91,7 +91,7 @@ func (s *Server) dispatch(method string, params json.RawMessage) (any, error) {
 				"resources": map[string]any{"subscribe": false},
 				"prompts":   map[string]any{},
 			},
-			"serverInfo": map[string]string{"name": "jarvis", "version": "1.0.0"},
+			"serverInfo": map[string]string{"name": "jarvis", "version": "1.0.1"},
 		}, nil
 	case "resources/list":
 		return map[string]any{"resources": s.resources()}, nil

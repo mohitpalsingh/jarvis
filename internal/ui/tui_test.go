@@ -46,13 +46,19 @@ func TestIsGradeLine(t *testing.T) {
 
 func TestDrillGatingBlocksEarlyGrades(t *testing.T) {
 	a := newTUITestApp(t)
-	item := a.Sched.NewItem(engine.TypeRedo, "dsa", "LC 208 trie rebuild", "", 24*60, a.Now()) // 24h estimate stays live vs real clock
+	now := a.Now()
+	a.Now = func() time.Time { return now }
+	item := a.Sched.NewItem(engine.TypeRedo, "dsa", "LC 208 trie rebuild", "", 20, now)
 	a.EnterSession()
 	defer a.ExitSession()
 	a.SetDrill(item)
 
 	m := newTUIModel(a)
 	m.width, m.height, m.ready = 100, 30, true
+	m.busy = true // The review's background command is still running.
+	if pane := m.drillPane(40, 12); !strings.Contains(pane, "20m0s remaining") {
+		t.Fatalf("drill pane did not use the app clock: %q", pane)
+	}
 
 	// A grade submitted while the timer runs must NOT reach the bridge and
 	// must surface the countdown warning.
@@ -74,10 +80,11 @@ func TestDrillGatingBlocksEarlyGrades(t *testing.T) {
 		t.Fatal("non-grade session input should pass through")
 	}
 
-	// Once the estimate clock is exhausted (zero-budget drill clamps
-	// Remaining to 0), grades unlock.
-	noTimer := a.Sched.NewItem(engine.TypeRedo, "dsa", "untimed card", "", 0, a.Now())
-	a.SetDrill(noTimer)
+	// Advance the same timed drill to its real unlock boundary.
+	now = now.Add(20 * time.Minute)
+	if pane := m2.drillPane(40, 12); !strings.Contains(pane, "timer done") {
+		t.Fatalf("drill pane did not show the unlock: %q", pane)
+	}
 	n3, _ := m2.Update(teaKeyEnter(&m2, "3"))
 	m3 := n3.(tuiModel)
 	if !m3.bridgeHasPending() {
@@ -161,10 +168,16 @@ func TestBridgeNeverBlocksEventLoop(t *testing.T) {
 func TestTUIModelBridgesSessionInput(t *testing.T) {
 	a := newTUITestApp(t)
 	var buf strings.Builder
-	a.Add(`redo dsa "LC 421 drill" 25m`, &buf)
+	a.Add(`recall dsa "LC 421 drill" 25m`, &buf)
 
 	m := newTUIModel(a)
-	m.writer = &sessionWriter{}
+	m.busy = true
+	stream := make(chan string, 20)
+	m.writer.send = func(msg tea.Msg) {
+		if chunk, ok := msg.(sessionChunkMsg); ok {
+			stream <- chunk.text
+		}
+	}
 	itemID := ""
 	items := a.Store.All()
 	for _, it := range items {
@@ -173,27 +186,30 @@ func TestTUIModelBridgesSessionInput(t *testing.T) {
 		}
 	}
 
-	done := make(chan struct{})
+	cmd := runLine(m.app, m.router, "review", m.bridge, m.writer)
+	done := make(chan tea.Msg, 1)
 	go func() {
-		msg := runLine(m.app, m.router, "review", m.bridge, m.writer)()
-		if ld, ok := msg.(lineDoneMsg); ok {
-			m.addBlock(ld.output)
-		}
-		close(done)
+		done <- cmd()
 	}()
+	t.Cleanup(m.bridge.Close)
 
-	waitFor(t, 2*time.Second, a.InSession)
-	for _, answer := range []string{"n", "3", "y"} {
-		m.bridge.Send(answer)
+	for _, step := range []struct{ prompt, answer string }{
+		{"show hint? [y/N] ", "n"},
+		{"grade: ", "3"},
+	} {
+		waitForTranscript(t, stream, step.prompt)
+		next, _ := m.Update(teaKeyEnter(&m, step.answer))
+		m = next.(tuiModel)
 	}
-	waitFor(t, 3*time.Second, func() bool {
-		select {
-		case <-done:
-			return true
-		default:
-			return false
+	waitForTranscript(t, stream, "session complete")
+	select {
+	case msg := <-done:
+		if output := msg.(lineDoneMsg).output; output != "" {
+			t.Errorf("completion would replay the streamed transcript: %q", output)
 		}
-	})
+	case <-time.After(3 * time.Second):
+		t.Fatal("review did not finish from TUI Enter key inputs")
+	}
 	it, _ := a.Store.Get(itemID)
 	if it == nil || it.Reps != 1 {
 		t.Fatalf("session did not persist grade: reps=%v", it)
@@ -203,13 +219,28 @@ func TestTUIModelBridgesSessionInput(t *testing.T) {
 	}
 }
 
+func waitForTranscript(t *testing.T, stream <-chan string, want string) {
+	t.Helper()
+	timer := time.NewTimer(2 * time.Second)
+	defer timer.Stop()
+	for {
+		select {
+		case text := <-stream:
+			if strings.Contains(text, want) {
+				return
+			}
+		case <-timer.C:
+			t.Fatalf("did not see %q in the live transcript", want)
+		}
+	}
+}
+
 func TestEscClosesBridgeMidSession(t *testing.T) {
 	a := newTUITestApp(t)
 	var buf strings.Builder
 	a.Add(`recall dsa "esc test card" 10m`, &buf)
 
 	m := newTUIModel(a)
-	m.writer = &sessionWriter{}
 
 	done := make(chan struct{})
 	go func() {

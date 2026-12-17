@@ -28,8 +28,11 @@ CADENCE  referral outreach… due today · weekly floor —… due today
 ```bash
 go build -o jarvis ./cmd/jarvis
 ./jarvis seed          # populate starter items for your real pipeline
-./jarvis               # opens the REPL with today's briefing
+./jarvis               # opens the terminal UI (JARVIS_TUI=0 for plain REPL)
 ```
+
+For a known Engineering checkout, import explicitly with `./jarvis sync repo --root /path/to/engineering`.
+Use a dedicated `JARVIS_DATA_DIR` for experiments. Archive import requires a fresh data directory; export refuses to replace an existing archive.
 
 Talk to it like a person:
 

@@ -27,12 +27,12 @@ type Config struct {
 	DriveCredsFile  string
 	CalendarICSURL  string
 
-	AIBaseURL     string
-	AIAPIKey      string
-	Notify        string
-	PluginsDir    string
-	AIModel       string
-	RepoSyncRoot  string
+	AIBaseURL    string
+	AIAPIKey     string
+	Notify       string
+	PluginsDir   string
+	AIModel      string
+	RepoSyncRoot string
 }
 
 // Load resolves configuration. Precedence: real environment variables override
