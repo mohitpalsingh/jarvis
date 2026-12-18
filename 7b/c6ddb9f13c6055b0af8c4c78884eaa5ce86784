@@ -1,0 +1,18 @@
+RELEASE_NOTES.md
+  h_974c9a1bf4154e 44-47
+VERSION
+  h_974c9a1bf4154e 1
+internal/mcpsvc/server.go
+  h_974c9a1bf4154e 94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.22",
+  "base_commit_sha": "7bc6ddb9f13c6055b0af8c4c78884eaa5ce86784",
+  "prompts": {},
+  "humans": {
+    "h_974c9a1bf4154e": {
+      "author": "Mohit Pal Singh <mohit.pal.singh@outlook.com>"
+    }
+  }
+}
